@@ -1,57 +1,109 @@
 @import "tailwindcss";
+@import "./styles/farmore-tokens.css";
+@import "./styles/farmore-components.css";
 
 /*
- * Theme tokens — mirror of lib/tokens.ts (keep in sync; tokens.ts is the source of truth).
- * Usage: bg-bg, text-ink, bg-primary, text-accent, border-line, bg-sand, …
+ * Farmore design system (Desktop/Famore/Design system).
+ * - styles/farmore-tokens.css is the system's tokens.css, copied as-is.
+ * - styles/farmore-components.css is its bundle.css without the font import and body rule.
+ * Everything below maps Tailwind utilities onto those CSS variables, so this file and
+ * lib/tokens.ts (for Three.js / SVG) are the only places colours and fonts are defined.
  */
-@theme {
-  --color-bg: #f6f4ec;
-  --color-bg-deep: #eeeadc;
-  --color-ink: #12261c;
-  --color-ink-muted: #4a5a50;
-  --color-line: #d8d3c2;
-  --color-primary: #2f6b3f;
-  --color-primary-deep: #1f4a2b;
-  --color-primary-soft: #dce8d5;
-  --color-primary-tint: #eef3e9;
-  --color-forest: #173b2a;
-  --color-forest-deep: #0f2b1e;
-  --color-forest-line: #2e5442;
-  --color-forest-card: #1e4633;
-  --color-accent: #e0a33a;
-  --color-accent-soft: #f6e6c4;
-  --color-alert: #c4573a;
-  --color-alert-soft: #f3dcd3;
-  --color-sand: #e9dfc7;
-  --color-sand-deep: #d9cba6;
-  --color-sea: #cfe0dc;
-  --color-sea-deep: #a9cdc2;
-  --color-on-ink: #f6f4ec;
-  --color-on-ink-muted: #b9c4bc;
 
-  /* semantic aliases */
-  --color-surplus: #e0a33a;
-  --color-shortage: #c4573a;
-  --color-flow: #2f6b3f;
+/* next/font provides the families; point the system's font tokens at them. */
+:root {
+  --font-sans: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-
-  /* soft, low shadows (tinted with ink) */
-  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--color-ink) 6%, transparent);
-  --shadow-md: 0 1px 2px color-mix(in srgb, var(--color-ink) 5%, transparent), 0 10px 28px -14px color-mix(in srgb, var(--color-ink) 22%, transparent);
-  --shadow-lg: 0 2px 4px color-mix(in srgb, var(--color-ink) 5%, transparent), 0 24px 48px -24px color-mix(in srgb, var(--color-ink) 30%, transparent);
-
-  --ease-out: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --default-transition-duration: 250ms;
-  --default-transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+  /*
+   * Scene palette: the hero map and 3D illustrations only (land, sea, sunlight).
+   * Never used for UI surfaces or text. Mirrors `scene` in lib/tokens.ts.
+   */
+  --scene-sand: #e9dfc7;
+  --scene-sand-deep: #d9cba6;
+  --scene-sea: #cfe0dc;
+  --scene-sea-deep: #a9cdc2;
 }
 
 @theme inline {
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  /* ---- design system roles ---- */
+  --color-surface-0: var(--surface-0);
+  --color-surface-100: var(--surface-100);
+  --color-surface-200: var(--surface-200);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-brand-text: var(--brand-text);
+  --color-brand-tint: var(--brand-tint);
+  --color-focus: var(--focus);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-grade-fresh: var(--grade-fresh);
+  --color-grade-process: var(--grade-process);
+  --color-grade-compost: var(--grade-compost);
+
+  --color-field-green: var(--field-green);
+  --color-leaf-green: var(--leaf-green);
+  --color-sprout-green: var(--sprout-green);
+  --color-lime: var(--lime);
+  --color-soil: var(--soil);
+  --color-chalk: var(--chalk);
+
+  /*
+   * ---- older utility names, kept as aliases of the system roles ----
+   * Green stays the brand colour (field green). Following the system:
+   *   shortage = warning (amber), loss / out of range = danger (red),
+   *   surplus = lime (the spark; illustration and bars only, never text).
+   */
+  --color-bg: var(--surface-0);
+  --color-bg-deep: var(--surface-200);
+  --color-primary: var(--field-green);
+  --color-primary-deep: color-mix(in srgb, var(--field-green) 82%, var(--soil));
+  --color-primary-soft: var(--brand-tint);
+  --color-primary-tint: var(--brand-tint);
+  --color-forest: var(--soil);
+  --color-forest-deep: var(--soil);
+  --color-forest-card: color-mix(in srgb, var(--chalk) 8%, var(--soil));
+  --color-forest-line: color-mix(in srgb, var(--chalk) 14%, var(--soil));
+  --color-on-ink: var(--surface-0);
+  --color-on-ink-muted: color-mix(in srgb, var(--chalk) 66%, var(--soil));
+  --color-accent: var(--lime);
+  --color-accent-soft: color-mix(in srgb, var(--lime) 35%, var(--chalk));
+  --color-alert: var(--danger);
+  --color-alert-soft: var(--danger-tint);
+  --color-surplus: var(--lime);
+  --color-shortage: var(--warning);
+  --color-flow: var(--sprout-green);
+  --color-sand: var(--scene-sand);
+  --color-sand-deep: var(--scene-sand-deep);
+  --color-sea: var(--scene-sea);
+  --color-sea-deep: var(--scene-sea-deep);
+
+  /* ---- type: Figtree for everything, IBM Plex Mono for readouts ---- */
+  --font-sans: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+
+  /* ---- shape and depth ---- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --shadow-sm: var(--shadow-1);
+  --shadow-md: var(--shadow-1);
+  --shadow-lg: var(--shadow-2);
+
+  /* ---- motion: one curve ---- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-fm: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
@@ -66,25 +118,24 @@ html {
 }
 
 body {
-  background: var(--color-bg);
-  color: var(--color-ink);
+  margin: 0;
+  background: var(--surface-0);
+  color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--color-primary-soft);
-  color: var(--color-ink);
+  background: var(--brand-tint);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
-}
-
-.bg-ink :focus-visible,
-.bg-forest :focus-visible,
-.bg-forest-deep :focus-visible {
-  outline-color: var(--color-primary-soft);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 a {

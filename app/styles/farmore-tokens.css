@@ -1,0 +1,189 @@
+/* Farmore — generated from tokens.json */
+:root, [data-theme="light"] {
+  --field-green: #035b07; /* Brand. The wordmark and app-icon green. The accent: primary action on light, selection, the key figure. White text on it is 8.4:1. Never a page or card background. */
+  --leaf-green: #3f8a06; /* Brand. The sun arc and seedling leaves. Illustration and secondary fills only; white text on it is 4.3:1, so use it for 24px+ text or none. */
+  --sprout-green: #4fa103; /* Brand. The rules either side of the tagline. Hairline accents, chart series 2, focus ring in light theme. */
+  --lime: #91d600; /* Brand. The bright field stripe in the app icon. The spark: the one figure that matters on a dark slide or video frame, and the field stripes. A few percent of any screen. Never as text on light surfaces; text on lime is soil (11:1). */
+  --soil: #060a05; /* Brand. The black the logo sits on. Dark ground for decks, video and the logo lockup. */
+  --chalk: #ffffff; /* Brand. Pure white for the app-icon F and text on field-green. */
+  --surface-0: #f8f8f6; /* Page background. Near-neutral with the faintest warmth; the green lives in the accent and the content, never in the surfaces. */
+  --surface-100: #ffffff; /* Cards, panels, slide content areas. In dark theme depth comes from this step, not from shadows. */
+  --surface-200: #f1f1ee; /* Raised or sunken areas: active rows, input wells, the measurement readout well. */
+  --line: rgba(26,27,24,0.10); /* Hairlines: dividers and card borders, the ink colour at 10%. Not for control borders. */
+  --line-strong: #8b8d86; /* Control borders: inputs, secondary buttons. 3:1 on surface-100 in both themes. */
+  --ink: #1a1b18; /* Primary text: headings and body on any surface. */
+  --ink-secondary: #53554f; /* Secondary text: descriptions, subheads, table cells that support the primary value. */
+  --ink-muted: #6b6d66; /* Muted text: meta, captions, sources, axis labels, icons. Kept near 4.5:1; never for body copy. */
+  --action: var(--field-green); /* Primary button fill. Field green on light; on dark an off-white button with dark text, so lime can stay for the one key figure. */
+  --on-action: var(--chalk); /* Text and icons on action. */
+  --brand-text: var(--field-green); /* Green text: links, kickers, the one highlighted figure on surface-0/100. */
+  --brand-tint: #e6efdc; /* Selection only: the current nav item, a selected row, the Fresh chip. Text on it is brand-text. */
+  --focus: var(--sprout-green); /* Keyboard focus ring, 2px with a 2px gap. */
+  --warning: #8a5a00; /* Shortage, low stock, expiring soon. Text on warning-tint or surfaces. */
+  --warning-tint: #fdf3e1; /* Warning banner and chip fill. */
+  --danger: #b42318; /* Rejected batch, failed sync, destructive actions. */
+  --danger-tint: #fdecea; /* Danger banner and chip fill. */
+  --grade-fresh: var(--field-green); /* Grade: sells fresh (retail, hotel kitchens). Always paired with the word Fresh. */
+  --grade-process: #c2410c; /* Grade: processing (sauce, paste, juice). The tomato colour. Always paired with the word Processing. */
+  --grade-compost: #6b4a2b; /* Grade: compost / loop. Soil brown. Always paired with the word Compost. */
+  --shadow-1: 0 1px 2px rgba(0,0,0,0.05); /* Resting cards on light. None on dark: use surface steps and hairlines. */
+  --shadow-2: 0 8px 24px rgba(0,0,0,0.06); /* Floating things only: menus, popovers, a product view over a photo. */
+}
+[data-theme="dark"] {
+  --surface-0: #121311;
+  --surface-100: #191a18;
+  --surface-200: #232422;
+  --line: rgba(237,237,234,0.10);
+  --line-strong: #6c6e68;
+  --ink: #ededea;
+  --ink-secondary: #a3a59f;
+  --ink-muted: #8d8f88;
+  --action: #ededea;
+  --on-action: #121311;
+  --brand-text: #8fd14f;
+  --brand-tint: #1c2617;
+  --focus: var(--lime);
+  --warning: #f0a830;
+  --warning-tint: #2a1f08;
+  --danger: #ff8a7a;
+  --danger-tint: #2e100c;
+  --grade-fresh: #8fd14f;
+  --grade-process: #e0602f;
+  --grade-compost: #c79a6b;
+  --shadow-1: none;
+  --shadow-2: 0 8px 24px rgba(0,0,0,0.4);
+}
+:root {
+  --space-1: 4px; /* Icon-to-label gap, chip padding. */
+  --space-2: 8px; /* Tight stacks, inline gaps. */
+  --space-3: 12px; /* Control padding, list item gaps. */
+  --space-4: 16px; /* Compact panel padding, grid gutter on mobile. */
+  --space-4-5: 20px; /* Card padding (dense cards). */
+  --space-5: 24px; /* Card padding, grid gutter on desktop. */
+  --space-6: 32px; /* Between groups inside a section; page edge padding. */
+  --space-6-5: 40px; /* Between sections in apps. */
+  --space-7: 48px; /* Between sections; slide inner gutter. */
+  --space-8: 64px; /* Page section padding; slide safe margin at 1280. */
+  --space-8-5: 80px; /* Between landing sections. */
+  --space-9: 96px; /* Hero padding; slide safe margin at 1920. */
+  --space-10: 128px; /* Large editorial gaps, title-card breathing room. */
+  --radius-sm: 6px; /* Chips, badges, small inputs. */
+  --radius-md: 10px; /* Buttons, inputs. */
+  --radius-lg: 16px; /* Cards, panels, slide content blocks. */
+  --radius-xl: 20px; /* Panels, hero product views, slide content blocks. */
+  --radius-pill: 999px; /* Grade chips and the tagline rule only. Not everything is a pill. */
+  --font-sans: Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --text-hero: 500 64px/68px var(--font-sans); /* Landing hero, title slides, video title lines. One per screen, sentence case, no full stop. 40px on mobile. */
+  --text-display: 500 48px/52px var(--font-sans); /* Section openers and big-number slides. */
+  --text-headline-1: 500 32px/38px var(--font-sans); /* Page titles and slide titles. */
+  --text-headline-2: 500 24px/30px var(--font-sans); /* Section headings in product and docs. */
+  --text-headline-3: 600 18px/24px var(--font-sans); /* Card titles, panel headings. The only place 600 is used for a heading. */
+  --text-metric: 500 32px/36px var(--font-sans); /* Stat tile figures, tabular. Scale up for slides; hierarchy comes from size, not weight. */
+  --text-kicker: 500 14px/20px var(--font-sans); /* Short line above a title, sentence case, brand-text. Replaces uppercase tracked eyebrows. */
+  --text-body-lg: 400 18px/28px var(--font-sans); /* Lead paragraphs and hero subheads in ink-secondary, at most 36rem wide. */
+  --text-body: 400 15px/22px var(--font-sans); /* Default UI and document text. */
+  --text-body-sm: 400 14px/20px var(--font-sans); /* Table cells, dense UI, secondary descriptions. */
+  --text-label: 500 14px/20px var(--font-sans); /* Buttons, form labels, table headers, nav items. */
+  --text-caption: 400 13px/20px var(--font-sans); /* Sources, footnotes, helper text in ink-muted. Every statistic gets one. */
+  --text-readout: 500 14px/20px var(--font-mono); /* The signature: module measurements, batch IDs, weights and prices in data rows. Always with units. */
+  --text-readout-sm: 400 12px/16px var(--font-mono); /* Meta and counts: IDs, timestamps, slide numbers, chart axes. */
+}
+.hero {
+  font-family: var(--font-sans);
+  font-size: 64px;
+  line-height: 68px;
+  font-weight: 500;
+  letter-spacing: -1.9px;
+}
+.display {
+  font-family: var(--font-sans);
+  font-size: 48px;
+  line-height: 52px;
+  font-weight: 500;
+  letter-spacing: -1px;
+}
+.headline-1 {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+}
+.headline-2 {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.headline-3 {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.metric {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.kicker {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.body-lg {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-sm {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.readout {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.readout-sm {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}

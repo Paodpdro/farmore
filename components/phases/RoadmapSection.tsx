@@ -3,8 +3,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, Chip, ChapterNumber, CountUp, Eyebrow, Heading, Reveal, Section, useMotionPaused } from "@/components/shell";
-import { SAMPLE_LABEL, demoBatch, sellableKg } from "@/lib/mock-data";
-import { GRADE_FILL } from "@/components/demo/TodayView";
+import { SAMPLE_LABEL, demoBatch, sellableKg, type GradeId } from "@/lib/mock-data";
+
+/** Grade colours from the design system, always shown with the grade's name. */
+const GRADE_FILL: Record<GradeId, string> = {
+  fresh: "bg-grade-fresh",
+  imperfect: "bg-leaf-green",
+  processing: "bg-grade-process",
+  unsafe: "bg-line-strong",
+};
 import { MatchFlow } from "./MatchFlow";
 import { LoopDiagram } from "./LoopDiagram";
 
@@ -64,7 +71,7 @@ const PHASES: Phase[] = [
 function Kpi({ label, value, unit }: { label: string; value: number; unit: string }) {
   return (
     <div className="rounded-md border border-line bg-white p-3 sm:p-4">
-      <p className="text-sm leading-snug text-ink-muted">{label}</p>
+      <p className="text-sm leading-snug text-ink-secondary">{label}</p>
       <p className="mt-1 font-display text-2xl leading-none text-ink sm:text-3xl">
         <CountUp value={value} />
         <span className="text-base sm:text-lg"> {unit}</span>
@@ -90,7 +97,7 @@ function Visual({ n }: { n: Phase["n"] }) {
             <div key={g.id} className={GRADE_FILL[g.id]} style={{ width: `${(g.kg / demoBatch.kg) * 100}%` }} />
           ))}
         </div>
-        <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-base text-ink-muted">
+        <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-base text-ink-secondary">
           {demoBatch.grades.map((g) => (
             <li key={g.id} className="flex items-center gap-2">
               <span aria-hidden="true" className={`size-3 shrink-0 rounded-sm ${GRADE_FILL[g.id]}`} />
@@ -121,7 +128,7 @@ function Visual({ n }: { n: Phase["n"] }) {
   return (
     <div className="flex flex-col items-center rounded-lg border-2 border-dashed border-primary/30 p-6 md:p-10">
       <LoopDiagram className="flex w-full justify-center" />
-      <p className="mt-3 text-sm text-ink-muted">Illustration · hover a step</p>
+      <p className="mt-3 text-sm text-ink-secondary">Illustration · hover a step</p>
     </div>
   );
 }
@@ -151,7 +158,7 @@ export function RoadmapSection() {
   };
 
   return (
-    <Section id="roadmap" tone="tint" aria-labelledby="roadmap-heading">
+    <Section id="roadmap" tone="base" aria-labelledby="roadmap-heading">
       <Reveal>
         <Eyebrow number="05">Roadmap</Eyebrow>
         <Heading id="roadmap-heading" className="mt-5 max-w-[18ch]" text="From measured batch to closed loop." emphasis="closed loop." />
@@ -159,13 +166,13 @@ export function RoadmapSection() {
 
       {/* step-through control: sticks under the nav while the rows scroll past */}
       <nav aria-label="Roadmap phases" className="sticky top-20 z-20 mt-10 flex justify-center">
-        <div className="flex items-center gap-1 rounded-full border border-line bg-bg/90 p-1 shadow-sm backdrop-blur">
+        <div className="flex items-center gap-1 rounded-md border border-line bg-surface-100 p-1 shadow-[var(--shadow-1)] backdrop-blur">
           <button
             type="button"
             onClick={() => go(active - 1)}
             disabled={active === 0}
             aria-label="Previous phase"
-            className="inline-flex size-10 items-center justify-center rounded-full text-ink hover:bg-white disabled:opacity-30"
+            className="inline-flex size-10 items-center justify-center rounded-sm text-ink hover:bg-surface-200 disabled:opacity-30"
           >
             <ChevronLeft size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>
@@ -176,8 +183,8 @@ export function RoadmapSection() {
               onClick={() => go(i)}
               aria-current={active === i ? "step" : undefined}
               aria-label={`Phase ${p.n}: ${p.title}`}
-              className={`h-10 rounded-full px-4 font-display text-lg tabular-nums transition-colors ${
-                active === i ? "bg-ink text-on-ink" : "text-ink-muted hover:bg-white hover:text-ink"
+              className={`h-10 rounded-sm px-4 font-display text-lg tabular-nums transition-colors ${
+                active === i ? "bg-ink text-on-ink" : "text-ink-secondary hover:bg-white hover:text-ink"
               }`}
             >
               {String(p.n).padStart(2, "0")}
@@ -189,7 +196,7 @@ export function RoadmapSection() {
             onClick={() => go(active + 1)}
             disabled={active === PHASES.length - 1}
             aria-label="Next phase"
-            className="inline-flex size-10 items-center justify-center rounded-full text-ink hover:bg-white disabled:opacity-30"
+            className="inline-flex size-10 items-center justify-center rounded-sm text-ink hover:bg-surface-200 disabled:opacity-30"
           >
             <ChevronRight size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>
@@ -217,16 +224,16 @@ export function RoadmapSection() {
                 <div className={flip ? "lg:order-1" : ""}>
                   <ChapterNumber n={p.n} tone={p.n === 1 ? "strong" : p.n === 2 ? "medium" : "faint"} />
                   <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <h3 className={`font-display text-[2rem] leading-tight lg:text-[2.5rem] ${vision ? "text-ink-muted" : "text-ink"}`}>{p.title}</h3>
+                    <h3 className={`font-display text-[2rem] leading-tight lg:text-[2.5rem] ${vision ? "text-ink-secondary" : "text-ink"}`}>{p.title}</h3>
                     {p.chip}
                   </div>
-                  <p className="mt-3 max-w-[40ch] text-xl leading-relaxed text-ink-muted">{p.sentence}</p>
+                  <p className="mt-3 max-w-[40ch] text-xl leading-relaxed text-ink-secondary">{p.sentence}</p>
                   {p.values ? (
                     <dl className="mt-5 space-y-1.5 text-lg">
                       {p.values.map((v) => (
                         <div key={v.who} className="flex flex-wrap gap-x-2">
                           <dt className="font-semibold text-ink">{v.who}:</dt>
-                          <dd className="text-ink-muted">{v.what}</dd>
+                          <dd className="text-ink-secondary">{v.what}</dd>
                         </div>
                       ))}
                     </dl>

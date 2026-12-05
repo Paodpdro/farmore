@@ -87,7 +87,7 @@ export function MatchFlow() {
         })}
       </svg>
       <p aria-live="polite" className="mt-2 min-h-7 text-lg text-ink">
-        {am ? tip(am) : <span className="text-ink-muted">Hover a line to see what moves where.</span>}
+        {am ? tip(am) : <span className="text-ink-secondary">Hover a line to see what moves where.</span>}
       </p>
     </div>
   );

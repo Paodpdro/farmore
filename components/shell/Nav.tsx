@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Menu, X } from "lucide-react";
-import { Button } from "./primitives";
 import { PauseMotionToggle } from "./PauseMotionToggle";
 
 const links = [
   { href: "#demo", label: "Demo" },
-  { href: "#numbers", label: "By the numbers" },
+  { href: "#why", label: "Why it matters" },
   { href: "#what", label: "What Farmore does" },
+  { href: "#principles", label: "How we build" },
+  { href: "#who", label: "Who it\u2019s for" },
   { href: "#roadmap", label: "Roadmap" },
   { href: "#team", label: "Team" },
 ] as const;
@@ -19,17 +20,6 @@ function subscribeScroll(cb: () => void) {
 }
 const getScrolled = () => window.scrollY > 8;
 const getScrolledServer = () => false;
-
-function Mark() {
-  return (
-    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true" className="text-primary">
-      <path d="M13 15V8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M13 9c0-3 2-5 5.5-5 0 3-2 5-5.5 5Z" fill="currentColor" />
-      <path d="M13 11.5C13 9 11.2 7.5 8 7.5c0 2.6 1.8 4 5 4Z" fill="currentColor" opacity="0.55" />
-      <path d="M3 18.5h20M3 22.5h20" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 export function Nav() {
   const scrolled = useSyncExternalStore(subscribeScroll, getScrolled, getScrolledServer);
@@ -71,33 +61,29 @@ export function Nav() {
   return (
     <header
       ref={wrapRef}
-      className={`sticky top-0 z-50 border-b bg-bg/80 backdrop-blur transition-colors ${
+      className={`sticky top-0 z-50 border-b bg-surface-0/90 backdrop-blur transition-colors ${
         scrolled || open ? "border-line" : "border-transparent"
       }`}
     >
       <nav aria-label="Primary" className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-3 px-5 md:px-8">
         <a href="#top" className="flex items-center gap-2 rounded-sm" aria-label="Farmore, back to top">
-          <Mark />
-          <span className="font-display text-xl font-medium tracking-tight text-ink">Farmore</span>
+          {/* Design system: in product chrome, the app icon plus "Farmore" in Figtree 600 */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/farmore-app-icon.svg" alt="" width={28} height={28} className="size-7 rounded-[6px]" />
+          <span className="text-base font-semibold text-ink">Farmore</span>
         </a>
 
-        <ul className="hidden items-center gap-7 lg:flex">
+        <ul className="hidden items-center gap-1 xl:gap-2 lg:flex">
           {links.map((l) => (
             <li key={l.href}>
               <a
                 href={l.href}
                 aria-current={active === l.href ? "location" : undefined}
-                className={`relative rounded-sm py-1 text-sm transition-colors ${
-                  active === l.href ? "font-medium text-primary" : "text-ink-muted hover:text-primary"
+                className={`block h-8 whitespace-nowrap rounded-sm px-2.5 text-sm font-medium leading-8 no-underline transition-colors duration-150 ${
+                  active === l.href ? "bg-brand-tint text-brand-text" : "text-ink-secondary hover:bg-surface-200 hover:text-ink"
                 }`}
               >
                 {l.label}
-                <span
-                  aria-hidden="true"
-                  className={`absolute inset-x-0 -bottom-0.5 h-px origin-left bg-primary transition-transform duration-500 ${
-                    active === l.href ? "scale-x-100" : "scale-x-0"
-                  }`}
-                />
               </a>
             </li>
           ))}
@@ -105,9 +91,6 @@ export function Nav() {
 
         <div className="flex items-center gap-2">
           <PauseMotionToggle />
-          <Button href="#contact" size="sm">
-            Partner<span className="max-[420px]:sr-only">&nbsp;with us</span>
-          </Button>
           <button
             ref={buttonRef}
             type="button"
@@ -115,7 +98,7 @@ export function Nav() {
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-white/60 text-ink lg:hidden"
+            className="inline-flex size-9 items-center justify-center rounded-md border border-line-strong bg-surface-100 text-ink lg:hidden"
           >
             {open ? <X size={18} strokeWidth={1.5} aria-hidden="true" /> : <Menu size={18} strokeWidth={1.5} aria-hidden="true" />}
           </button>
@@ -134,7 +117,7 @@ export function Nav() {
                 href={l.href}
                 onClick={() => close(false)}
                 aria-current={active === l.href ? "location" : undefined}
-                className={`block rounded-sm py-3 font-display text-xl ${active === l.href ? "text-primary" : "text-ink"}`}
+                className={`block rounded-sm py-3 text-lg font-medium ${active === l.href ? "text-brand-text" : "text-ink"}`}
               >
                 {l.label}
               </a>
@@ -157,7 +140,7 @@ function useActiveSection() {
       },
       { rootMargin: "-30% 0px -60% 0px" },
     );
-    const ids = [...links.map((l) => l.href.slice(1)), "top", "contact"];
+    const ids = [...links.map((l) => l.href.slice(1)), "top"];
     ids.forEach((id) => {
       const el = document.getElementById(id);
       if (el) io.observe(el);

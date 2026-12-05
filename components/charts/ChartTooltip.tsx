@@ -7,7 +7,7 @@ export function TooltipBox({ title, children }: { title?: ReactNode; children: R
   return (
     <div className="rounded-sm border border-line bg-white px-3 py-2 text-sm text-ink shadow-md">
       {title ? <p className="font-medium">{title}</p> : null}
-      <div className="text-ink-muted">{children}</div>
+      <div className="text-ink-secondary">{children}</div>
     </div>
   );
 }

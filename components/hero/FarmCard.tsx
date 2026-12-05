@@ -26,7 +26,7 @@ function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: 
     <div className="rounded-sm border border-line bg-white px-2.5 py-1.5 text-xs text-ink shadow-sm">
       <p className="font-medium">Day {r.day}</p>
       <p>Predicted {kg(r.predicted)}</p>
-      <p className="text-ink-muted">Ordered {kg(r.committed)}</p>
+      <p className="text-ink-secondary">Ordered {kg(r.committed)}</p>
     </div>
   );
 }
@@ -62,7 +62,7 @@ export default function FarmCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.12em] text-ink-muted">
+          <p className="text-xs font-medium text-ink-secondary">
             {farm.area} · {SAMPLE_LABEL}
           </p>
           <h2 id="farm-card-title" ref={headingRef} tabIndex={-1} className="mt-1 font-display text-2xl leading-tight text-ink outline-none">
@@ -81,19 +81,19 @@ export default function FarmCard({
 
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
         <div>
-          <dt className="text-xs text-ink-muted">Predicted yield</dt>
+          <dt className="text-xs text-ink-secondary">Predicted yield</dt>
           <dd className="font-display text-2xl leading-none text-ink tabular-nums">{kg(f.predictedKg)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-ink-muted">Surplus</dt>
+          <dt className="text-xs text-ink-secondary">Surplus</dt>
           <dd className="font-display text-2xl leading-none text-ink tabular-nums">{kg(f.surplusKg)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-ink-muted">Harvest in</dt>
+          <dt className="text-xs text-ink-secondary">Harvest in</dt>
           <dd className="text-base font-medium text-ink">{f.harvestInDays} days</dd>
         </div>
         <div>
-          <dt className="text-xs text-ink-muted">Sensor {farm.sensorId}</dt>
+          <dt className="text-xs text-ink-secondary">Sensor {farm.sensorId}</dt>
           <dd className="mt-0.5">
             <Chip tone={STATUS_TONE[status]} dot>
               <span className="capitalize">{status}</span>
@@ -103,7 +103,7 @@ export default function FarmCard({
       </dl>
 
       <figure className="mt-4">
-        <figcaption className="text-xs text-ink-muted">
+        <figcaption className="text-xs text-ink-secondary">
           Predicted {cropLabel[farm.crop].plural} vs. orders, next 21 days
         </figcaption>
         <div className="mt-1 h-28" role="img" aria-label={`Yield forecast: ${kg(f.predictedKg)} predicted against ${kg(f.predictedKg - f.surplusKg)} already ordered.`}>

@@ -30,7 +30,7 @@ function Imperfect() {
       <path d="M44 34Q46 50 40 60" className="stroke-alert" strokeWidth={1} opacity={0.6} />
       <ellipse cx="74" cy="72" rx="6" ry="4" className="fill-sand-deep" />
       <ellipse cx="62" cy="86" rx="3.5" ry="2.5" className="fill-sand-deep" />
-      <path d="M80 44L86 52L82 58" className="stroke-ink-muted" strokeWidth={1} />
+      <path d="M80 44L86 52L82 58" className="stroke-ink-secondary" strokeWidth={1} />
       <path d="M58 22L50 14M58 22L66 13M58 22L46 27M58 22L70 25M58 22V10" className="stroke-primary" strokeWidth={1.5} />
     </svg>
   );
@@ -54,7 +54,7 @@ export function TomatoCompare() {
       <dl className="mt-6 divide-y divide-line border-t border-line">
         {ROWS.map((r) => (
           <div key={r.label} className="grid grid-cols-[5.5rem_1fr_1fr] items-baseline gap-x-4 py-3 sm:grid-cols-[8rem_1fr_1fr] sm:gap-x-8">
-            <dt className="text-base text-ink-muted">{r.label}</dt>
+            <dt className="text-base text-ink-secondary">{r.label}</dt>
             <dd className={`text-center text-lg ${r.same ? "font-medium text-primary" : "text-ink"}`}>{r.a}</dd>
             <dd className={`text-center text-lg ${r.same ? "font-medium text-primary" : "text-ink"}`}>{r.b}</dd>
           </div>
@@ -62,7 +62,7 @@ export function TomatoCompare() {
       </dl>
       <figcaption className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <span className="font-display text-[clamp(1.5rem,2.5vw,2rem)] leading-tight text-ink">
-          Same nutrition. <em className="font-normal italic text-primary">Different buyer.</em>
+          Same nutrition. <span className="text-brand-text">Different buyer.</span>
         </span>
         <Chip tone="neutral">{SAMPLE_LABEL}</Chip>
       </figcaption>

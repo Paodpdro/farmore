@@ -308,19 +308,16 @@ export function Hero() {
         <div className="pointer-events-none relative z-20 shrink-0 lg:absolute lg:inset-0">
           <div
             aria-hidden="true"
-            className="absolute inset-y-0 left-0 hidden w-[62%] bg-linear-to-r from-bg from-30% via-primary-tint/75 via-55% to-transparent lg:block"
+            className="absolute inset-y-0 left-0 hidden w-[62%] bg-linear-to-r from-surface-0 from-30% via-surface-0/75 via-55% to-transparent lg:block"
           />
           <div className="relative mx-auto flex h-full w-full max-w-[1200px] flex-col px-5 pb-4 pt-6 md:px-8 lg:justify-center lg:pb-16 lg:pt-0">
             <div ref={copyBoxRef} className="pointer-events-auto max-w-[34rem]">
               <Eyebrow>Farmore · Qatar</Eyebrow>
-              <Heading as="h1" size="xl" text="Grow the same, earn more." emphasis="earn more." className="mt-4 lg:mt-5" />
+              <Heading as="h1" size="xl" text="Grow the same, earn more." emphasis="earn more." italic className="mt-4 lg:mt-5" />
               <Lede className="mt-4 text-lg lg:mt-5 lg:text-xl">Sensors predict each harvest, so surplus reaches kitchens running short.</Lede>
               <div className="mt-6 flex flex-wrap items-center gap-3 lg:mt-8">
                 <Button variant="primary" size="lg" href="#demo">
                   Watch the live demo
-                </Button>
-                <Button variant="secondary" size="lg" href="#contact" className="bg-bg/70">
-                  Partner with us
                 </Button>
               </div>
             </div>
@@ -399,11 +396,11 @@ export function Hero() {
                   style={{ visibility: "hidden", opacity: 0 }}
                 >
                   <span
-                    className={`flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.14em] text-ink-muted ${
+                    className={`flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-ink-secondary ${
                       pl.side === "left" ? "-translate-x-[calc(100%-2px)] flex-row-reverse" : "-translate-x-0.5"
                     }`}
                   >
-                    <span className="size-1 rounded-full bg-ink-muted" />
+                    <span className="size-1 rounded-full bg-ink-secondary" />
                     {pl.name}
                   </span>
                 </div>
@@ -431,7 +428,7 @@ export function Hero() {
               <button
                 type="button"
                 onClick={toEnd}
-                className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/85 px-4 py-2 font-sans text-sm font-medium text-ink shadow-sm backdrop-blur transition-colors hover:border-primary hover:text-primary"
+                className="inline-flex items-center gap-2 rounded-md border border-line bg-surface-100/90 px-4 py-2 text-sm font-medium text-ink shadow-[var(--shadow-1)] backdrop-blur transition-colors hover:bg-surface-200"
               >
                 Scroll to zoom out
                 <span aria-hidden="true" className="inline-block" style={{ animation: "hero-bob 3.2s ease-in-out infinite" }}>
@@ -458,7 +455,7 @@ export function Hero() {
                       aria-pressed={on}
                       onClick={() => applyFilter(c)}
                       className={`whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium capitalize transition-colors ${
-                        on ? "bg-primary text-white" : "text-ink-muted hover:bg-primary-tint hover:text-primary"
+                        on ? "bg-primary text-white" : "text-ink-secondary hover:bg-primary-tint hover:text-primary"
                       }`}
                     >
                       {c ? cropLabel[c].plural : "All"}
@@ -490,7 +487,7 @@ export function Hero() {
 
             {use3d ? (
               <div className="absolute bottom-3 right-3 flex flex-col items-end gap-2 lg:bottom-5 lg:left-auto lg:right-auto lg:items-start" style={wide ? { left: `calc(${safeLeft * 100}% + 8px)` } : undefined}>
-                <p className="hidden rounded-sm bg-white/80 px-2 py-1 text-xs text-ink-muted lg:block">
+                <p className="hidden rounded-sm bg-white/80 px-2 py-1 text-xs text-ink-secondary lg:block">
                   Drag to rotate · pinch or ctrl + scroll to zoom · pick a farm
                 </p>
                 <div className="pointer-events-auto flex gap-1.5">

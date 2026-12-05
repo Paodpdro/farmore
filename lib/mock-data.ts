@@ -323,15 +323,19 @@ export const sellableGrades = demoBatch.grades.filter((g) => g.buyer !== null);
 export const sellableKg = sellableGrades.reduce((s, g) => s + g.kg, 0); // 165
 
 /**
- * Steps the demo's "Play walkthrough" follows: batch → measure → grade → match → accept.
- * `target` is the DOM id the demo highlights; `caption` is shown as one line; `atMs` is time from Play.
+ * Steps the dashboard's "Play walkthrough" follows. `target` is a DOM id the
+ * demo highlights (cursor/ring) while `caption` is shown as a one-line caption.
+ * `atMs` is the time from Play to fire the step.
  */
 export type DemoAction =
   | { type: "selectTab"; tab: DemoTab }
-  | { type: "arrive" }
-  | { type: "measure" }
-  | { type: "grade" }
-  | { type: "send"; grade: GradeId };
+  | { type: "setSensorStatus"; status: SensorStatus }
+  | { type: "streamReadings"; untilT: number }
+  | { type: "updateForecast"; forecast: YieldForecast }
+  | { type: "surplusDetected"; kg: number }
+  | { type: "suggestMatches"; matchIds: string[] }
+  | { type: "acceptMatch"; matchId: string }
+  | { type: "advanceMatch"; matchId: string; status: MatchStatus };
 
 export type DemoStep = {
   id: string;
@@ -342,14 +346,28 @@ export type DemoStep = {
 };
 
 export const demoScript: DemoStep[] = [
-  { id: "s1", atMs: 0, target: "demo-batch", caption: "Batch T-014 goes into the Farmore module: 180 kg of tomatoes.", action: { type: "arrive" } },
-  { id: "s2", atMs: 2400, target: "demo-results", caption: "Sensors and camera measure size, weight, firmness, sweetness and looks.", action: { type: "measure" } },
-  { id: "s3", atMs: 5600, target: "demo-grades", caption: "The batch is split into grades by what each part is good for.", action: { type: "grade" } },
-  { id: "s4", atMs: 8200, target: "demo-send-imperfect", caption: "Blemished but sweet: 70 kg go to a hotel kitchen for cooking.", action: { type: "send", grade: "imperfect" } },
-  { id: "s5", atMs: 10400, target: "demo-send-fresh", caption: "The best-looking 55 kg go to a restaurant for salads.", action: { type: "send", grade: "fresh" } },
-  { id: "s6", atMs: 12600, target: "demo-send-processing", caption: "Soft but safe: 40 kg go to a processor for sauce.", action: { type: "send", grade: "processing" } },
-  { id: "s7", atMs: 14800, target: "demo-saved", caption: "Saved from waste: 165 of 180 kg.", action: { type: "selectTab", tab: "today" } },
+  { id: "s1", atMs: 0, target: "demo-sensor-status", caption: "The Farmore module at Oasis Row Farm checks in.", action: { type: "setSensorStatus", status: "syncing" } },
+  { id: "s2", atMs: 1800, target: "demo-card-crop", caption: "The soil was getting dry. After watering, it's moist again.", action: { type: "streamReadings", untilT: 59 } },
+  { id: "s3", atMs: 5200, target: "demo-card-harvest", caption: "Expected harvest rises to 1,240 kg.", action: { type: "updateForecast", forecast: forecasts[0] } },
+  { id: "s4", atMs: 7400, target: "demo-card-extra", caption: "That's 320 kg more than is already sold.", action: { type: "surplusDetected", kg: 320 } },
+  { id: "s5", atMs: 9400, target: "demo-card-extra", caption: "Farmore finds kitchens nearby that are short on tomatoes.", action: { type: "suggestMatches", matchIds: ["match-corniche", "match-bayline", "match-shared-plate"] } },
+  { id: "s6", atMs: 11400, target: "demo-sell", caption: "One tap: 120 kg sold to Corniche Table.", action: { type: "acceptMatch", matchId: "match-corniche" } },
+  { id: "s7", atMs: 13400, target: "demo-extra-status", caption: "Picked up and on the road.", action: { type: "advanceMatch", matchId: "match-corniche", status: "in_transit" } },
+  { id: "s8", atMs: 15200, target: "demo-extra-status", caption: "Delivered. 120 kg sold instead of wasted.", action: { type: "advanceMatch", matchId: "match-corniche", status: "delivered" } },
+  { id: "s9", atMs: 17200, target: "demo-donate", caption: "Another 120 kg goes to Shared Plate Food Bank as a donation.", action: { type: "acceptMatch", matchId: "match-shared-plate" } },
 ];
+
+/** "Today" in the demo (fixed, so the page renders the same everywhere). Sample data. */
+export const DEMO_TODAY = new Date(Date.UTC(2026, 11, 7));
+
+export type CropHealth = { level: "good" | "water" | "risk"; label: string; sentence: string };
+
+/** Plain-language crop health from the latest soil reading (thresholds are demo values). */
+export function cropHealth(r: Pick<SensorReading, "soilMoisture" | "soilTempC">): CropHealth {
+  if (r.soilMoisture < 22) return { level: "risk", label: "At risk", sentence: "Soil is very dry. Water today." };
+  if (r.soilMoisture < 29) return { level: "water", label: "Needs water", sentence: "Soil is dry." };
+  return { level: "good", label: "Good", sentence: "Soil is moist. Temperature is fine." };
+}
 
 
 /* ------------------------------------------------------------------ */

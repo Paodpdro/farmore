@@ -56,7 +56,7 @@ export function DataFlow() {
                   >
                     <s.Icon size={22} strokeWidth={1.5} aria-hidden="true" />
                   </span>
-                  <span className={`text-lg leading-snug transition-colors ${on ? "text-ink" : "text-ink-muted"}`}>
+                  <span className={`text-lg leading-snug transition-colors ${on ? "text-ink" : "text-ink-secondary"}`}>
                     <span className="mr-1.5 text-sm tabular-nums text-primary">{String(i + 1).padStart(2, "0")}</span>
                     {s.name}
                   </span>
@@ -72,7 +72,7 @@ export function DataFlow() {
             <span className="font-medium">{step.name}:</span> {step.line}
           </>
         ) : (
-          <span className="text-ink-muted">Hover or tap a step to see what happens there.</span>
+          <span className="text-ink-secondary">Hover or tap a step to see what happens there.</span>
         )}
       </p>
     </div>

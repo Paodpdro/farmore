@@ -116,7 +116,7 @@ export function ModuleViewer() {
               />
             </CanvasBoundary>
           ) : null}
-          <p className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-sm bg-white/80 px-2 py-1 text-sm text-ink-muted">
+          <p className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-sm bg-white/80 px-2 py-1 text-sm text-ink-secondary">
             <Move3d size={16} strokeWidth={1.5} aria-hidden="true" /> Drag to rotate
           </p>
         </div>
@@ -130,7 +130,7 @@ export function ModuleViewer() {
             {exploded ? <EyeOff size={18} strokeWidth={1.5} aria-hidden="true" /> : <Eye size={18} strokeWidth={1.5} aria-hidden="true" />}
             {exploded ? "Close the module" : "Look inside"}
           </button>
-          <p className="text-base italic text-ink-muted">
+          <p className="text-base text-ink-secondary">
             {MODULE_CONFIRM.map((c) => `[confirm: ${c}]`).join(" ")}
           </p>
         </div>
@@ -147,12 +147,12 @@ export function ModuleViewer() {
                   aria-pressed={sel}
                   onClick={() => select(p.id)}
                                     className={`flex min-h-12 w-full flex-wrap items-baseline gap-x-2 rounded-sm border-l-2 px-3 py-1.5 text-left text-lg transition-colors ${
-                    sel ? "border-primary bg-white text-ink" : "border-transparent text-ink-muted hover:text-ink"
+                    sel ? "border-primary bg-white text-ink" : "border-transparent text-ink-secondary hover:text-ink"
                   }`}
                 >
                   <span className="text-sm tabular-nums text-primary">{p.n}</span>
                   <span>{p.name}</span>
-                  {p.confirm ? <span className="text-base italic text-ink-muted">[confirm: {p.confirm}]</span> : null}
+                  {p.confirm ? <span className="text-base text-ink-secondary">[confirm: {p.confirm}]</span> : null}
                 </button>
               </li>
             );
@@ -164,7 +164,7 @@ export function ModuleViewer() {
               <span className="font-medium">{part.name}:</span> {part.line}
             </>
           ) : (
-            <span className="text-ink-muted">Tap a number on the model, or a part here.</span>
+            <span className="text-ink-secondary">Tap a number on the model, or a part here.</span>
           )}
         </p>
       </div>

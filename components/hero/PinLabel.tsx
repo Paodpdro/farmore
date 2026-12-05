@@ -79,12 +79,12 @@ export function PinLabel({
         >
           <span className="flex items-center gap-1.5 px-2 py-1 text-xs leading-tight text-ink sm:px-2.5 sm:py-1.5 sm:text-[13px]">
             <span className="font-medium capitalize">{crop}</span>
-            <span aria-hidden="true" className="text-ink-muted">·</span>
+            <span aria-hidden="true" className="text-ink-secondary">·</span>
             <span className="tabular-nums">
               {kg(f.predictedKg)} kg
             </span>
             {hero ? (
-              <span className="ml-1 rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-on-ink">
+              <span className="ml-1 rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-on-ink">
                 Start
               </span>
             ) : null}
@@ -96,7 +96,7 @@ export function PinLabel({
           >
             {/* collapsed, the details take the compact row's width instead of widening it */}
             <span className={`min-h-0 ${selected ? "" : "w-0 min-w-full group-hover:w-auto group-focus-visible:w-auto"}`}>
-              <span className="block border-t border-line px-2.5 pb-2 pt-1.5 text-xs leading-relaxed text-ink-muted">
+              <span className="block border-t border-line px-2.5 pb-2 pt-1.5 text-xs leading-relaxed text-ink-secondary">
                 <span className="block font-display text-sm text-ink">{farm.name}</span>
                 <span className="block">{kg(f.predictedKg)} kg available</span>
                 <span className="block">{farm.area} · harvest in {f.harvestInDays} days</span>

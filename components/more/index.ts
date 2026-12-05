@@ -1,3 +1,4 @@
+export { PrinciplesSection } from "./PrinciplesSection";
+export { WhoSection } from "./WhoSection";
 export { TeamSection } from "./TeamSection";
-export { ContactSection } from "./ContactSection";
 export { Footer } from "./Footer";
