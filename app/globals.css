@@ -1,26 +1,71 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Theme tokens — mirror of lib/tokens.ts (keep in sync; tokens.ts is the source of truth).
+ * Usage: bg-bg, text-ink, bg-primary, text-accent, border-line, bg-sand, …
+ */
+@theme {
+  --color-bg: #f6f4ec;
+  --color-bg-deep: #eeeadc;
+  --color-ink: #12261c;
+  --color-ink-muted: #4a5a50;
+  --color-line: #d8d3c2;
+  --color-primary: #2f6b3f;
+  --color-primary-deep: #1f4a2b;
+  --color-primary-soft: #dce8d5;
+  --color-accent: #e0a33a;
+  --color-accent-soft: #f6e6c4;
+  --color-alert: #c4573a;
+  --color-alert-soft: #f3dcd3;
+  --color-sand: #e9dfc7;
+  --color-sand-deep: #d9cba6;
+  --color-sea: #cfe0dc;
+  --color-on-ink: #f6f4ec;
+  --color-on-ink-muted: #b9c4bc;
+
+  /* semantic aliases */
+  --color-surplus: #e0a33a;
+  --color-shortage: #c4573a;
+  --color-flow: #2f6b3f;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 72px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-primary-soft);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.bg-ink :focus-visible {
+  outline-color: var(--color-accent);
 }
