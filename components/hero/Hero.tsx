@@ -4,9 +4,9 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent } from "react";
 import { Button, Chip, Eyebrow, Heading, Lede, useMotionPaused } from "@/components/shell";
 import { useDemoStore } from "@/components/demo/store";
+import { Minus, Plus, RotateCcw } from "lucide-react";
 import {
   SAMPLE_LABEL,
-  cropEmoji,
   cropLabel,
   cropOrder,
   establishments,
@@ -17,8 +17,8 @@ import {
 import { CanvasBoundary } from "./CanvasBoundary";
 import { StaticFarm, StaticMap, MAP_BOX, mapPercent } from "./HeroFallback";
 import { PinLabel } from "./PinLabel";
-import { HERO_IDX, LABEL_PLACE } from "./scene-data";
-import { COPY_OUT, MAP_READY, clamp01, ease, seg } from "./timeline";
+import { HERO_IDX, LABEL_PLACE, PLACES } from "./scene-data";
+import { MAP_READY, clamp01, seg } from "./timeline";
 import { createRig, ORBIT_AZ_MAX, ORBIT_EL_MAX, ZOOM_MAX, ZOOM_MIN } from "./rig";
 
 const HeroCanvas = dynamic(() => import("./HeroCanvas"), { ssr: false });
@@ -55,7 +55,9 @@ function useMedia(q: string) {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const BOB_STYLE = "@keyframes hero-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}";
+const BOB_STYLE = "@keyframes hero-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}";
+/** Farm card width on wide screens (px), incl. its right margin. */
+const CARD_SPACE = 360 + 24 + 24;
 const SHORTAGE_COUNT = establishments.filter((e) => e.shortages.length).length;
 
 export function Hero() {
@@ -68,7 +70,7 @@ export function Hero() {
   const rig = useRef(createRig());
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const copyRef = useRef<HTMLDivElement>(null);
+  const copyBoxRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
 
   const [inView, setInView] = useState(false);
@@ -87,25 +89,40 @@ export function Hero() {
   const interactive = mapReady || (!scrolly && webgl !== null);
 
   /* ---------- keep the rig in sync with React state ---------- */
+  const [safeLeft, setSafeLeft] = useState(0);
+  const [stageW, setStageW] = useState(0);
   useEffect(() => {
     const r = rig.current;
     r.paused = paused;
     r.filter = filter;
     r.selected = selected;
     r.zoom = zoom;
+    // the headline stays pinned on the left (wide screens); on mobile it sits above the map instead
     r.startShiftX = wide ? 0.2 : 0;
-    r.startShiftY = wide ? 0 : 0.16;
-    const copyOnMap = !scrolly; // copy stays over the finished map
-    if (wide) {
-      r.shiftX = (copyOnMap ? 0.2 : 0) - (selected ? 0.17 : 0);
-      r.shiftY = 0;
-    } else {
-      r.shiftX = -0.05; // the hero farm's label sits right of its pin; keep its badge on screen
-      r.shiftY = (copyOnMap ? 0.2 : 0) - (selected ? 0.18 : 0);
-    }
+    r.startShiftY = 0;
+    r.safeLeft = wide ? safeLeft : 0;
+    r.safeRight = wide && selected && stageW ? CARD_SPACE / stageW : 0;
     if (!scrolly) r.target = 1;
     r.invalidate?.();
-  }, [paused, filter, selected, zoom, wide, scrolly]);
+  }, [paused, filter, selected, zoom, wide, scrolly, safeLeft, stageW]);
+
+  // measure where the pinned headline ends, so the map keeps clear of it
+  useEffect(() => {
+    const stage = stageRef.current;
+    const copy = copyBoxRef.current;
+    if (!stage || !copy || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const sw = stage.clientWidth;
+      const right = copy.getBoundingClientRect().right - stage.getBoundingClientRect().left;
+      setStageW(sw);
+      setSafeLeft(sw ? Math.min(0.6, (right + 24) / sw) : 0);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage);
+    ro.observe(copy);
+    return () => ro.disconnect();
+  }, []);
 
   /* ---------- in view (render loop on/off, lazy mount) ---------- */
   useEffect(() => {
@@ -132,15 +149,8 @@ export function Hero() {
 
   /* ---------- scroll -> progress ---------- */
   useEffect(() => {
-    const copy = copyRef.current;
     const cue = cueRef.current;
-    if (!scrolly) {
-      if (copy) {
-        copy.style.opacity = "1";
-        copy.style.visibility = "visible";
-      }
-      return;
-    }
+    if (!scrolly) return;
     let raf = 0;
     let readyNow = false;
     const update = () => {
@@ -153,11 +163,6 @@ export function Hero() {
       const p = clamp01((top - rect.top) / Math.max(1, rect.height - stage.offsetHeight));
       rig.current.target = p;
       rig.current.invalidate?.();
-      const c = 1 - ease(seg(p, COPY_OUT[0], COPY_OUT[1]));
-      if (copy) {
-        copy.style.opacity = c.toFixed(3);
-        copy.style.visibility = c < 0.02 ? "hidden" : "visible";
-      }
       if (cue) cue.style.opacity = (1 - seg(p, 0.02, 0.12)).toFixed(3);
       const next = readyNow ? p > MAP_READY - 0.05 : p > MAP_READY;
       if (next !== readyNow) {
@@ -294,82 +299,19 @@ export function Hero() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className={`isolate overflow-hidden bg-bg ${scrolly ? "sticky top-16" : "relative"} h-[calc(100svh-4rem)] min-h-[560px] ${
+        className={`isolate flex flex-col overflow-hidden bg-bg lg:block ${scrolly ? "sticky top-16" : "relative"} h-[calc(100svh-4rem)] min-h-[600px] ${
           interactive && canRotate ? "cursor-grab active:cursor-grabbing" : ""
         }`}
         style={{ touchAction: interactive ? "pan-y" : "auto" }}
       >
-        {/* ---------- visual ---------- */}
-        <div aria-hidden="true" className="absolute inset-0">
-          {use3d ? (
-            <>
-              {scrolly ? (
-                <StaticFarm className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${canvasShown ? "opacity-0" : "opacity-100"}`} />
-              ) : null}
-              {mount ? (
-                <div className={`absolute inset-0 transition-opacity duration-700 ${canvasShown ? "opacity-100" : "opacity-0"}`}>
-                  <CanvasBoundary onError={onError}>
-                    <HeroCanvas rig={rig} active={!paused && inView} onReady={onReady} onError={onError} />
-                  </CanvasBoundary>
-                </div>
-              ) : null}
-            </>
-          ) : null}
-        </div>
-
-        {/* static map: loading state when motion is paused, and the no-WebGL version */}
-        {!scrolly && !canvasShown ? (
-          <div className="absolute inset-0 flex items-end justify-center bg-sea pb-16 lg:items-center lg:justify-end lg:pb-0 lg:pr-[6%]">
-            <div className="relative h-[58%] lg:h-[84%]" style={{ aspectRatio: `${MAP_BOX.w} / ${MAP_BOX.h}` }}>
-              <StaticMap className="absolute inset-0 h-full w-full" visibleFarms={visibleFarms} />
-              {!use3d
-                ? farms.map((f, i) =>
-                    visibleFarms[i] ? (
-                      <PinLabel
-                        key={f.id}
-                        farm={f}
-                        hero={i === HERO_IDX}
-                        place={LABEL_PLACE[i]}
-                        selected={selected === f.id}
-                        interactive
-                        onSelect={select}
-                        style={{ left: `${mapPercent(i).left}%`, top: `${mapPercent(i).top}%` }}
-                      />
-                    ) : null,
-                  )
-                : null}
-            </div>
-          </div>
-        ) : null}
-
-        {/* 3D pin labels, positioned by the scene */}
-        {use3d ? (
-          <div className="pointer-events-none absolute inset-0 z-10">
-            {farms.map((f, i) => (
-              <PinLabel
-                key={f.id}
-                farm={f}
-                hero={i === HERO_IDX}
-                place={LABEL_PLACE[i]}
-                selected={selected === f.id}
-                interactive={interactive && canvasShown && visibleFarms[i]}
-                onSelect={select}
-                anchorRef={(el) => {
-                  rig.current.labels[i] = el;
-                }}
-              />
-            ))}
-          </div>
-        ) : null}
-
-        {/* ---------- copy ---------- */}
-        <div ref={copyRef} className="pointer-events-none absolute inset-0 z-20">
+        {/* ---------- copy: pinned for the whole hero (left on wide screens, on top on mobile) ---------- */}
+        <div className="pointer-events-none relative z-20 shrink-0 lg:absolute lg:inset-0">
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-[62%] bg-linear-to-b from-bg via-bg/85 to-transparent lg:inset-y-0 lg:left-0 lg:right-auto lg:h-auto lg:w-[60%] lg:bg-linear-to-r lg:via-bg/75"
+            className="absolute inset-y-0 left-0 hidden w-[62%] bg-linear-to-r from-bg from-30% via-primary-tint/75 via-55% to-transparent lg:block"
           />
-          <div className="relative mx-auto flex h-full w-full max-w-[1200px] flex-col px-5 pt-8 md:px-8 lg:justify-center lg:pb-16 lg:pt-0">
-            <div className="pointer-events-auto max-w-[34rem]">
+          <div className="relative mx-auto flex h-full w-full max-w-[1200px] flex-col px-5 pb-4 pt-6 md:px-8 lg:justify-center lg:pb-16 lg:pt-0">
+            <div ref={copyBoxRef} className="pointer-events-auto max-w-[34rem]">
               <Eyebrow>Farmore · Qatar</Eyebrow>
               <Heading as="h1" size="xl" text="Grow what Qatar needs." emphasis="needs." className="mt-4 lg:mt-5" />
               <Lede className="mt-4 text-lg lg:mt-5 lg:text-xl">Sensors predict each harvest, so surplus reaches kitchens running short.</Lede>
@@ -385,102 +327,194 @@ export function Hero() {
           </div>
         </div>
 
-        {/* scroll cue */}
-        {scrolly ? (
-          <div ref={cueRef} className="absolute inset-x-0 bottom-5 z-20 flex justify-center">
-            <button
-              type="button"
-              onClick={toEnd}
-              className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/85 px-4 py-2 font-sans text-sm font-medium text-ink shadow-sm backdrop-blur hover:border-primary"
-            >
-              Scroll to zoom out
-              <span aria-hidden="true" className="inline-block" style={{ animation: "hero-bob 2.4s ease-in-out infinite" }}>
-                ↓
-              </span>
-            </button>
-          </div>
-        ) : null}
-
-        {/* ---------- map controls ---------- */}
-        <div
-          className={`pointer-events-none absolute inset-0 z-30 transition-opacity duration-500 ${interactive ? "opacity-100" : "opacity-0"}`}
-          aria-hidden={!interactive}
-        >
-          <div className="absolute inset-x-0 top-3 flex justify-start overflow-x-auto px-3 lg:left-auto lg:right-6 lg:top-5 lg:justify-end lg:px-0">
-            <div role="group" aria-label="Show farms by crop" className="pointer-events-auto flex gap-1.5 rounded-full border border-line bg-white/85 p-1 shadow-sm backdrop-blur">
-              {([null, ...cropOrder] as (Crop | null)[]).map((c) => {
-                const on = filter === c;
-                return (
-                  <button
-                    key={c ?? "all"}
-                    type="button"
-                    tabIndex={interactive ? 0 : -1}
-                    aria-pressed={on}
-                    onClick={() => applyFilter(c)}
-                    className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-                      on ? "bg-ink text-on-ink" : "text-ink-muted hover:bg-bg hover:text-ink"
-                    }`}
-                  >
-                    {c ? (
-                      <>
-                        <span aria-hidden="true">{cropEmoji[c]} </span>
-                        <span className="capitalize">{cropLabel[c].plural}</span>
-                      </>
-                    ) : (
-                      "All"
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+        {/* ---------- map area: below the copy on mobile, behind it on wide screens ---------- */}
+        <div className="relative min-h-0 flex-1 lg:absolute lg:inset-0">
+          <div aria-hidden="true" className="absolute inset-0">
+            {use3d ? (
+              <>
+                {scrolly ? (
+                  <StaticFarm className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${canvasShown ? "opacity-0" : "opacity-100"}`} />
+                ) : null}
+                {mount ? (
+                  <div className={`absolute inset-0 transition-opacity duration-700 ${canvasShown ? "opacity-100" : "opacity-0"}`}>
+                    <CanvasBoundary onError={onError}>
+                      <HeroCanvas rig={rig} active={!paused && inView} onReady={onReady} onError={onError} />
+                    </CanvasBoundary>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+            {/* the map's edges fade into the page (shown on the finished map) */}
+            {use3d ? (
+              <div
+                ref={(el) => {
+                  rig.current.vignette = el;
+                }}
+                className="absolute inset-0 opacity-0"
+                style={{
+                  background:
+                    "radial-gradient(ellipse 60% 58% at var(--map-cx, 50%) 52%, transparent 62%, var(--color-bg) 100%), linear-gradient(to bottom, var(--color-bg), transparent 9%, transparent 88%, var(--color-bg))",
+                  ["--map-cx" as string]: wide ? `${(safeLeft + 1) * 50}%` : "50%",
+                }}
+              />
+            ) : null}
           </div>
 
-          <div className="absolute bottom-3 left-3 flex flex-col items-start gap-2 lg:bottom-5 lg:left-auto lg:right-6 lg:items-end">
-            <Chip tone="neutral" dot className="pointer-events-auto border border-line bg-white/85">
-              {SAMPLE_LABEL}
-            </Chip>
-            <ul aria-label="Legend" className="pointer-events-auto flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-line bg-white/85 px-3 py-2 text-sm text-ink backdrop-blur">
-              <li className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="size-2.5 rounded-full bg-flow" />
-                Farm
-              </li>
-              <li className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="size-3 rounded-full border-[3px] border-surplus" />
-                Surplus
-              </li>
-              <li className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="size-2.5 rounded-full bg-shortage" />
-                Shortage
-              </li>
-            </ul>
-          </div>
-
-          {use3d ? (
-            <div className="absolute bottom-3 right-3 flex flex-col items-end gap-2 lg:bottom-5 lg:left-6 lg:right-auto lg:items-start">
-              <p className="hidden rounded-sm bg-white/70 px-2 py-1 text-xs text-ink-muted lg:block">
-                Drag to rotate · pinch or ctrl + scroll to zoom · pick a farm
-              </p>
-              <div className="pointer-events-auto flex flex-col gap-1.5 lg:flex-row">
-                <MapButton label="Zoom in" onClick={() => zoomBy(0.8)} tabbable={interactive}>
-                  <path d="M7 3v8M3 7h8" />
-                </MapButton>
-                <MapButton label="Zoom out" onClick={() => zoomBy(1.25)} tabbable={interactive}>
-                  <path d="M3 7h8" />
-                </MapButton>
-                <MapButton label="Reset view" onClick={resetView} tabbable={interactive}>
-                  <path d="M3.5 7a3.5 3.5 0 1 0 1-2.5M3.5 2.5v2h2" />
-                </MapButton>
+          {/* static map: loading state when motion is paused, and the no-WebGL version */}
+          {!scrolly && !canvasShown ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-sea lg:justify-end lg:pr-[8%]">
+              <div className="relative h-[86%]" style={{ aspectRatio: `${MAP_BOX.w} / ${MAP_BOX.h}` }}>
+                <StaticMap className="absolute inset-0 h-full w-full" visibleFarms={visibleFarms} />
+                {!use3d
+                  ? farms.map((f, i) =>
+                      visibleFarms[i] ? (
+                        <PinLabel
+                          key={f.id}
+                          farm={f}
+                          hero={i === HERO_IDX}
+                          place={LABEL_PLACE[i]}
+                          selected={selected === f.id}
+                          interactive
+                          onSelect={select}
+                          style={{ left: `${mapPercent(i).left}%`, top: `${mapPercent(i).top}%` }}
+                        />
+                      ) : null,
+                    )
+                  : null}
               </div>
             </div>
           ) : null}
-        </div>
 
-        {/* ---------- farm card ---------- */}
-        {selected && interactive ? (
-          <div data-no-drag className="absolute inset-x-3 bottom-3 z-40 lg:inset-x-auto lg:bottom-auto lg:right-6 lg:top-20 lg:w-[360px]">
-            <FarmCard farmId={selected} onClose={() => setSelected(null)} onShowInDemo={showFarmInDemo} />
+          {/* 3D pin and place labels, positioned by the scene */}
+          {use3d ? (
+            <div className="pointer-events-none absolute inset-0 z-10">
+              {PLACES.map((pl, i) => (
+                <div
+                  key={pl.name}
+                  aria-hidden="true"
+                  ref={(el) => {
+                    rig.current.places[i] = el;
+                  }}
+                  className="absolute left-0 top-0"
+                  style={{ visibility: "hidden", opacity: 0 }}
+                >
+                  <span
+                    className={`flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.14em] text-ink-muted ${
+                      pl.side === "left" ? "-translate-x-[calc(100%-2px)] flex-row-reverse" : "-translate-x-0.5"
+                    }`}
+                  >
+                    <span className="size-1 rounded-full bg-ink-muted" />
+                    {pl.name}
+                  </span>
+                </div>
+              ))}
+              {farms.map((f, i) => (
+                <PinLabel
+                  key={f.id}
+                  farm={f}
+                  hero={i === HERO_IDX}
+                  place={LABEL_PLACE[i]}
+                  selected={selected === f.id}
+                  interactive={interactive && canvasShown && visibleFarms[i]}
+                  onSelect={select}
+                  anchorRef={(el) => {
+                    rig.current.labels[i] = el;
+                  }}
+                />
+              ))}
+            </div>
+          ) : null}
+
+          {/* scroll cue */}
+          {scrolly ? (
+            <div ref={cueRef} className="absolute inset-x-0 bottom-4 z-20 flex justify-center lg:bottom-6">
+              <button
+                type="button"
+                onClick={toEnd}
+                className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/85 px-4 py-2 font-sans text-sm font-medium text-ink shadow-sm backdrop-blur transition-colors hover:border-primary hover:text-primary"
+              >
+                Scroll to zoom out
+                <span aria-hidden="true" className="inline-block" style={{ animation: "hero-bob 3.2s ease-in-out infinite" }}>
+                  ↓
+                </span>
+              </button>
+            </div>
+          ) : null}
+
+          {/* ---------- map controls ---------- */}
+          <div
+            className={`pointer-events-none absolute inset-0 z-30 transition-opacity duration-700 ${interactive ? "opacity-100" : "opacity-0"}`}
+            aria-hidden={!interactive}
+          >
+            <div className="absolute inset-x-0 top-2 flex justify-start overflow-x-auto px-3 lg:left-auto lg:right-6 lg:top-5 lg:justify-end lg:px-0">
+              <div role="group" aria-label="Show farms by crop" className="pointer-events-auto flex gap-1 rounded-md border border-line bg-white/90 p-1 shadow-sm backdrop-blur">
+                {([null, ...cropOrder] as (Crop | null)[]).map((c) => {
+                  const on = filter === c;
+                  return (
+                    <button
+                      key={c ?? "all"}
+                      type="button"
+                      tabIndex={interactive ? 0 : -1}
+                      aria-pressed={on}
+                      onClick={() => applyFilter(c)}
+                      className={`whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium capitalize transition-colors ${
+                        on ? "bg-primary text-white" : "text-ink-muted hover:bg-primary-tint hover:text-primary"
+                      }`}
+                    >
+                      {c ? cropLabel[c].plural : "All"}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="absolute bottom-3 left-3 flex flex-col items-start gap-1.5 lg:bottom-5 lg:left-auto lg:right-6 lg:items-end">
+              <Chip tone="neutral" dot className="pointer-events-auto border border-line bg-white/90">
+                {SAMPLE_LABEL}
+              </Chip>
+              <ul aria-label="Legend" className="pointer-events-auto flex flex-wrap gap-x-3 gap-y-1 rounded-md border border-line bg-white/90 px-2.5 py-1.5 text-xs text-ink backdrop-blur lg:gap-x-4 lg:px-3 lg:py-2 lg:text-sm">
+                <li className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className="size-2 rounded-full bg-flow" />
+                  Farm
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className="size-2.5 rounded-full border-2 border-surplus" />
+                  Surplus
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className="size-2 rounded-full bg-shortage" />
+                  Shortage
+                </li>
+              </ul>
+            </div>
+
+            {use3d ? (
+              <div className="absolute bottom-3 right-3 flex flex-col items-end gap-2 lg:bottom-5 lg:left-auto lg:right-auto lg:items-start" style={wide ? { left: `calc(${safeLeft * 100}% + 8px)` } : undefined}>
+                <p className="hidden rounded-sm bg-white/80 px-2 py-1 text-xs text-ink-muted lg:block">
+                  Drag to rotate · pinch or ctrl + scroll to zoom · pick a farm
+                </p>
+                <div className="pointer-events-auto flex gap-1.5">
+                  <MapButton label="Zoom in" onClick={() => zoomBy(0.8)} tabbable={interactive}>
+                    <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+                  </MapButton>
+                  <MapButton label="Zoom out" onClick={() => zoomBy(1.25)} tabbable={interactive}>
+                    <Minus size={16} strokeWidth={1.5} aria-hidden="true" />
+                  </MapButton>
+                  <MapButton label="Reset view" onClick={resetView} tabbable={interactive}>
+                    <RotateCcw size={15} strokeWidth={1.5} aria-hidden="true" />
+                  </MapButton>
+                </div>
+              </div>
+            ) : null}
           </div>
-        ) : null}
+
+          {/* ---------- farm card ---------- */}
+          {selected && interactive ? (
+            <div data-no-drag className="absolute inset-x-3 bottom-3 z-40 lg:inset-x-auto lg:bottom-auto lg:right-6 lg:top-20 lg:w-[360px]">
+              <FarmCard farmId={selected} onClose={() => setSelected(null)} onShowInDemo={showFarmInDemo} />
+            </div>
+          ) : null}
+        </div>
 
         <p className="sr-only">{description}</p>
       </div>
@@ -506,11 +540,9 @@ function MapButton({
       title={label}
       tabIndex={tabbable ? 0 : -1}
       onClick={onClick}
-      className="inline-flex size-10 items-center justify-center rounded-full border border-line bg-white/90 text-ink shadow-sm hover:border-primary"
+      className="inline-flex size-10 items-center justify-center rounded-md border border-line bg-white/90 text-ink shadow-sm transition-colors hover:border-primary hover:text-primary"
     >
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-        {children}
-      </svg>
+      {children}
     </button>
   );
 }

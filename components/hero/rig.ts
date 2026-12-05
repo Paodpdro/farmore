@@ -18,14 +18,22 @@ export type Rig = {
   orbitAz: number;
   orbitEl: number;
   zoom: number;
-  /** view shift on the finished map, as a fraction of the canvas size (+x moves the scene right, +y down) */
-  shiftX: number;
-  shiftY: number;
+  /**
+   * Screen space the map must keep clear on the finished map, as fractions of the canvas width:
+   * the pinned headline on the left, the farm card on the right. The scene centres and sizes the
+   * map (pins and labels included) in what is left.
+   */
+  safeLeft: number;
+  safeRight: number;
   /** view shift for the opening farm shot (keeps the farm clear of the headline) */
   startShiftX: number;
   startShiftY: number;
   /** per-farm DOM labels the scene positions each frame */
   labels: (HTMLElement | null)[];
+  /** place-name labels (towns), positioned by the scene on the finished map */
+  places: (HTMLElement | null)[];
+  /** overlay that fades the map's edges into the page, shown on the finished map */
+  vignette: HTMLElement | null;
   /** request a frame when the render loop is idle */
   invalidate: (() => void) | null;
 };
@@ -45,11 +53,13 @@ export function createRig(): Rig {
     orbitAz: 0,
     orbitEl: 0,
     zoom: 1,
-    shiftX: 0,
-    shiftY: 0,
+    safeLeft: 0,
+    safeRight: 0,
     startShiftX: 0,
     startShiftY: 0,
     labels: [],
+    places: [],
+    vignette: null,
     invalidate: null,
   };
 }

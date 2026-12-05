@@ -4,8 +4,12 @@ import { createElement, type ReactNode, type ButtonHTMLAttributes, type AnchorHT
 
 const sectionTone = {
   default: "bg-bg text-ink",
+  /** very light green: alternates with default down the page */
+  tint: "bg-primary-tint text-ink",
   deep: "bg-bg-deep text-ink",
   sage: "bg-primary-soft text-ink",
+  /** full deep green with light text: one or two key sections only */
+  forest: "bg-forest text-on-ink",
   ink: "bg-ink text-on-ink",
 } as const;
 
@@ -147,7 +151,9 @@ export function Lede({
 /* ---------- Card ---------- */
 
 const cardTone = {
-  plain: "border-line bg-white/60",
+  plain: "border-line bg-white/70 shadow-sm",
+  /** raised surface on a deep-green section */
+  forest: "border-forest-line bg-forest-card text-on-ink",
   sage: "border-transparent bg-primary-soft",
   sand: "border-transparent bg-sand",
   placeholder: "border-dashed border-ink-muted/40 bg-transparent text-ink-muted",

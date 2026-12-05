@@ -144,7 +144,7 @@ export function RoadmapSection() {
   };
 
   return (
-    <Section id="roadmap" aria-labelledby="roadmap-heading">
+    <Section id="roadmap" tone="tint" aria-labelledby="roadmap-heading">
       <Reveal>
         <Eyebrow number="05">Roadmap</Eyebrow>
         <Heading id="roadmap-heading" className="mt-5 max-w-[18ch]" text="From data to a closed loop." emphasis="closed loop." />

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject } from "react";
 import { motion } from "framer-motion";
 import { demoScript } from "@/lib/mock-data";
+import { motion as motionTokens } from "@/lib/tokens";
 import type { DemoReducerAction } from "./state";
 
 const LEAD_MS = 600; // let the viewer see the "before" state first
@@ -95,10 +96,10 @@ export function Highlight({
   return (
     <motion.div
       aria-hidden="true"
-      className="pointer-events-none absolute left-0 top-0 z-30 rounded-md border-2 border-accent bg-accent/10 shadow-[0_0_0_4px] shadow-accent/25"
+      className="pointer-events-none absolute left-0 top-0 z-30 rounded-lg border-2 border-primary bg-primary/5 shadow-[0_0_0_4px] shadow-primary/15"
       initial={false}
       animate={{ x: rect.x, y: rect.y, width: rect.w, height: rect.h }}
-      transition={instant ? { duration: 0 } : { duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      transition={instant ? { duration: 0 } : { duration: 0.9, ease: motionTokens.ease }}
     >
       <svg
         width="22"

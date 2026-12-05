@@ -1,4 +1,4 @@
-import { QATAR_BOUNDS, QATAR_OUTLINE } from "@/lib/qatar-outline";
+import { QATAR_BOUNDS, QATAR_OUTLINE_COARSE } from "@/lib/qatar-geo-lite";
 import { establishments, farms, HERO_FARM_ID } from "@/lib/mock-data";
 
 /** World units per degree of latitude. */
@@ -12,10 +12,25 @@ export function project(lng: number, lat: number): { x: number; y: number } {
   return { x: (lng - C_LNG) * KX * UNIT, y: (lat - C_LAT) * UNIT };
 }
 
-export const OUTLINE_XY: [number, number][] = QATAR_OUTLINE.map(([lng, lat]) => {
+/** Coarse outline of the main peninsula, in world units (fallback map, field placement). */
+export const OUTLINE_XY: [number, number][] = QATAR_OUTLINE_COARSE.map(([lng, lat]) => {
   const p = project(lng, lat);
   return [p.x, p.y];
 });
+
+/**
+ * Key places, labelled on the finished map. Coordinates: town centres.
+ * East-coast names sit left of their dot (over land) so farm labels can use the sea beside the coast.
+ */
+export const PLACES = [
+  { name: "Al Ruwais", lng: 51.2147, lat: 26.1408, side: "right" },
+  { name: "Al Khor", lng: 51.5058, lat: 25.6839, side: "left" },
+  { name: "Lusail", lng: 51.4904, lat: 25.4207, side: "left" },
+  { name: "Dukhan", lng: 50.7856, lat: 25.4248, side: "right" },
+  { name: "Doha", lng: 51.531, lat: 25.2854, side: "left" },
+  { name: "Al Wakrah", lng: 51.6034, lat: 25.1715, side: "left" },
+  { name: "Mesaieed", lng: 51.5493, lat: 24.9909, side: "left" },
+].map((pl) => ({ ...pl, side: pl.side as "left" | "right", ...project(pl.lng, pl.lat) }));
 
 /** Top surface height of the extruded land. */
 export const TOP_Y = 0.43;

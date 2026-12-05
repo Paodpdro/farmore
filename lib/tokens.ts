@@ -21,13 +21,19 @@ export const colors = {
   primary: "#2F6B3F", // field green — brand, CTAs, healthy, flow
   primaryDeep: "#1F4A2B", // hover / pressed
   primarySoft: "#DCE8D5", // sage — tints, cards
+  primaryTint: "#EEF3E9", // very light green — alternating section background
+  forest: "#173B2A", // deep green — feature sections (numbers, final CTA)
+  forestDeep: "#0F2B1E", // deepest green — footer
+  forestLine: "#2E5442", // hairlines and card borders on deep green
+  forestCard: "#1E4633", // raised surface on deep green
   accent: "#E0A33A", // harvest amber — surplus, highlights
   accentSoft: "#F6E6C4",
   alert: "#C4573A", // terracotta — shortage
   alertSoft: "#F3DCD3",
   sand: "#E9DFC7", // map land / desert
   sandDeep: "#D9CBA6", // land extrusion sides
-  sea: "#CFE0DC", // map water
+  sea: "#CFE0DC", // map water (light)
+  seaDeep: "#A9CDC2", // map water near the coast, teal-green
   onInk: "#F6F4EC", // text on ink (dark) sections
   onInkMuted: "#B9C4BC", // secondary text on ink
   white: "#FFFFFF",
@@ -65,7 +71,7 @@ export const space = {
   32: 128,
 } as const;
 
-export const radii = { sm: 8, md: 14, lg: 22, pill: 999 } as const;
+export const radii = { sm: 4, md: 8, lg: 12, pill: 999 } as const;
 
 export const layout = {
   maxWidth: 1200, // content column
@@ -73,13 +79,14 @@ export const layout = {
   sectionPadY: { mobile: 72, desktop: 128 },
 } as const;
 
+/** Calm, smooth ease-out everywhere. No springs, bounces or overshoot. */
 export const motion = {
-  /** Scroll-reveal: subtle fade + 12px rise, staggered. */
-  reveal: { y: 12, duration: 0.6, stagger: 0.08 },
-  ease: [0.22, 1, 0.36, 1] as [number, number, number, number],
-  fast: 0.2,
-  base: 0.4,
-  slow: 0.8,
+  /** Scroll-reveal: subtle fade + 10px rise, staggered. */
+  reveal: { y: 10, duration: 0.9, stagger: 0.1 },
+  ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number],
+  fast: 0.25,
+  base: 0.5,
+  slow: 1,
 } as const;
 
 export type ColorToken = keyof typeof colors;

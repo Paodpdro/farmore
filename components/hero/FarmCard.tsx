@@ -1,12 +1,12 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button, Chip } from "@/components/shell";
 import { colors, semantic } from "@/lib/tokens";
 import {
   SAMPLE_LABEL,
-  cropEmoji,
   cropLabel,
   farmById,
   farmSensorStatus,
@@ -58,7 +58,7 @@ export default function FarmCard({
   return (
     <section
       aria-labelledby="farm-card-title"
-      className="pointer-events-auto rounded-lg border border-line bg-white/95 p-5 shadow-[0_18px_50px_-24px] shadow-ink/40 backdrop-blur"
+      className="pointer-events-auto rounded-lg border border-line bg-white/95 p-5 shadow-lg backdrop-blur"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -66,7 +66,6 @@ export default function FarmCard({
             {farm.area} · {SAMPLE_LABEL}
           </p>
           <h2 id="farm-card-title" ref={headingRef} tabIndex={-1} className="mt-1 font-display text-2xl leading-tight text-ink outline-none">
-            <span aria-hidden="true">{cropEmoji[farm.crop]} </span>
             {farm.name}
           </h2>
         </div>
@@ -74,11 +73,9 @@ export default function FarmCard({
           type="button"
           onClick={onClose}
           aria-label="Close farm card"
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line text-ink hover:bg-bg"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-line text-ink transition-colors hover:border-primary hover:text-primary"
         >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-            <path d="M3 3l8 8M11 3l-8 8" />
-          </svg>
+          <X size={16} strokeWidth={1.5} aria-hidden="true" />
         </button>
       </div>
 

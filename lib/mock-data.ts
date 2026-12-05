@@ -251,7 +251,7 @@ export const heroForecastBefore: YieldForecast = {
 /* Dashboard demo — initial state & scripted walkthrough               */
 /* ------------------------------------------------------------------ */
 
-export type DemoTab = "overview" | "sensors" | "forecast" | "marketplace";
+export type DemoTab = "today" | "details";
 export type SensorStatus = "online" | "syncing" | "offline";
 
 export type AttentionItem = {
@@ -290,19 +290,29 @@ export type DemoStep = {
 };
 
 export const demoScript: DemoStep[] = [
-  { id: "s1", atMs: 0, target: "demo-sensor-status", caption: "Sensor FS-0412 at Oasis Row Farm comes online.", action: { type: "setSensorStatus", status: "syncing" } },
-  { id: "s2", atMs: 1800, target: "demo-tab-sensors", caption: "Fresh readings stream in from the field.", action: { type: "selectTab", tab: "sensors" } },
-  { id: "s3", atMs: 3200, target: "demo-sensors-panel", caption: "Soil moisture recovers after irrigation.", action: { type: "streamReadings", untilT: 59 } },
-  { id: "s4", atMs: 6000, target: "demo-tab-forecast", caption: "The model re-runs the yield forecast.", action: { type: "selectTab", tab: "forecast" } },
-  { id: "s5", atMs: 7400, target: "demo-forecast-chart", caption: "Predicted yield rises to 1,240 kg at 87% confidence.", action: { type: "updateForecast", forecast: forecasts[0] } },
-  { id: "s6", atMs: 9600, target: "demo-forecast-surplus", caption: "320 kg more than existing orders — a surplus.", action: { type: "surplusDetected", kg: 320 } },
-  { id: "s7", atMs: 11600, target: "demo-tab-marketplace", caption: "Farmore finds kitchens short on tomatoes nearby.", action: { type: "selectTab", tab: "marketplace" } },
-  { id: "s8", atMs: 12800, target: "demo-match-list", caption: "Three matches suggested.", action: { type: "suggestMatches", matchIds: ["match-corniche", "match-bayline", "match-shared-plate"] } },
-  { id: "s9", atMs: 15000, target: "demo-accept-match-corniche", caption: "The farmer accepts: 120 kg to Corniche Table.", action: { type: "acceptMatch", matchId: "match-corniche" } },
-  { id: "s10", atMs: 17200, target: "demo-match-match-corniche", caption: "Picked up and on the road.", action: { type: "advanceMatch", matchId: "match-corniche", status: "in_transit" } },
-  { id: "s11", atMs: 19400, target: "demo-match-match-corniche", caption: "Delivered. 120 kg rescued instead of wasted.", action: { type: "advanceMatch", matchId: "match-corniche", status: "delivered" } },
-  { id: "s12", atMs: 21200, target: "demo-tab-overview", caption: "Overview updates: less surplus, more food rescued.", action: { type: "selectTab", tab: "overview" } },
+  { id: "s1", atMs: 0, target: "demo-sensor-status", caption: "The field sensor at Oasis Row Farm checks in.", action: { type: "setSensorStatus", status: "syncing" } },
+  { id: "s2", atMs: 1800, target: "demo-card-crop", caption: "The soil was getting dry. After watering, it's moist again.", action: { type: "streamReadings", untilT: 59 } },
+  { id: "s3", atMs: 5200, target: "demo-card-harvest", caption: "Expected harvest rises to 1,240 kg.", action: { type: "updateForecast", forecast: forecasts[0] } },
+  { id: "s4", atMs: 7400, target: "demo-card-extra", caption: "That's 320 kg more than is already sold.", action: { type: "surplusDetected", kg: 320 } },
+  { id: "s5", atMs: 9400, target: "demo-card-extra", caption: "Farmore finds kitchens nearby that are short on tomatoes.", action: { type: "suggestMatches", matchIds: ["match-corniche", "match-bayline", "match-shared-plate"] } },
+  { id: "s6", atMs: 11400, target: "demo-sell", caption: "One tap: 120 kg sold to Corniche Table.", action: { type: "acceptMatch", matchId: "match-corniche" } },
+  { id: "s7", atMs: 13400, target: "demo-extra-status", caption: "Picked up and on the road.", action: { type: "advanceMatch", matchId: "match-corniche", status: "in_transit" } },
+  { id: "s8", atMs: 15200, target: "demo-extra-status", caption: "Delivered. 120 kg sold instead of wasted.", action: { type: "advanceMatch", matchId: "match-corniche", status: "delivered" } },
+  { id: "s9", atMs: 17200, target: "demo-donate", caption: "Another 120 kg goes to Shared Plate Food Bank as a donation.", action: { type: "acceptMatch", matchId: "match-shared-plate" } },
 ];
+
+/** "Today" in the demo (fixed, so the page renders the same everywhere). Sample data. */
+export const DEMO_TODAY = new Date(Date.UTC(2026, 11, 7));
+
+export type CropHealth = { level: "good" | "water" | "risk"; label: string; sentence: string };
+
+/** Plain-language crop health from the latest soil reading (thresholds are demo values). */
+export function cropHealth(r: Pick<SensorReading, "soilMoisture" | "soilTempC">): CropHealth {
+  if (r.soilMoisture < 22) return { level: "risk", label: "At risk", sentence: "Soil is very dry. Water today." };
+  if (r.soilMoisture < 29) return { level: "water", label: "Needs water", sentence: "Soil is dry." };
+  return { level: "good", label: "Good", sentence: "Soil is moist. Temperature is fine." };
+}
+
 
 /* ------------------------------------------------------------------ */
 /* Impact — pilot projection (simulated)                               */
@@ -335,14 +345,6 @@ export const heroForecast = forecastByFarm(HERO_FARM_ID);
 
 /** Short on-page label for anything computed from this file. */
 export const SAMPLE_LABEL = "Sample data";
-
-export const cropEmoji: Record<Crop, string> = {
-  tomato: "🍅",
-  cucumber: "🥒",
-  lettuce: "🥬",
-  peppers: "🫑",
-  dates: "🌴",
-};
 
 /** Crops in the order the hero filter chips show them. */
 export const cropOrder: Crop[] = ["tomato", "cucumber", "lettuce", "peppers", "dates"];

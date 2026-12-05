@@ -14,7 +14,7 @@ export function TeamSection() {
       <RevealGroup as="ul" className="mt-12 grid list-none gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {slots.map((n) => (
           <RevealItem as="li" key={n}>
-            <Card as="article" tone="placeholder" className="group h-full p-6 transition-[transform,border-color,background-color] duration-300 hover:-translate-y-1 hover:border-primary/50 hover:bg-white/60 md:p-6">
+            <Card as="article" tone="placeholder" className="group h-full p-6 transition-[border-color,background-color] duration-500 hover:border-primary/50 hover:bg-white/60 md:p-6">
               <div
                 role="img"
                 aria-label="Photo placeholder"

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { colors, semantic } from "@/lib/tokens";
-import { cropEmoji, cropLabel, establishmentById, farmById, matches, networkMatches, type Match } from "@/lib/mock-data";
+import { cropLabel, establishmentById, farmById, matches, networkMatches, type Match } from "@/lib/mock-data";
 
 /* Sample matches: farms on the left, kitchens and food banks on the right. */
 const all: Match[] = [...matches, ...networkMatches];
@@ -69,7 +69,7 @@ export function MatchFlow() {
             <g key={id} transform={`translate(${LX} ${fy(id)})`}>
               <circle r={7} fill={semantic.flow} stroke={colors.white} strokeWidth={2} />
               <text x={-14} y={5} textAnchor="end" fontSize={16} fill={colors.ink}>
-                {cropEmoji[f.crop]} {short(f.name)}
+                {short(f.name)}
               </text>
             </g>
           );

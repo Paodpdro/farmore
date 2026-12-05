@@ -178,7 +178,7 @@ const updateMatch = (list: Match[], id: string, fn: (m: Match) => Match) =>
 const base: DemoState = {
   farmId: HERO_FARM_ID,
   sessions: {},
-  tab: "overview",
+  tab: "today",
   sensorStatus: "online",
   sensorT: SENSOR_LAST_T,
   forecast: forecastByFarm(HERO_FARM_ID),
@@ -271,7 +271,7 @@ function switchFarm(s: DemoState, farmId: string): DemoState {
     ...next,
     farmId,
     sessions,
-    tab: "overview",
+    tab: "today",
     sensorStatus: farmSensorStatus(farmId),
     sensorT: SENSOR_LAST_T,
     toast: null,
@@ -287,7 +287,7 @@ export function reducer(s: DemoState, a: DemoReducerAction): DemoState {
     case "reset":
       return initialState;
     case "selectFarm": {
-      if (a.farmId === s.farmId || !farms.some((f) => f.id === a.farmId)) return { ...s, tab: "overview" };
+      if (a.farmId === s.farmId || !farms.some((f) => f.id === a.farmId)) return { ...s, tab: "today" };
       const next = switchFarm(s, a.farmId);
       return { ...next, ...note(next, `Switched to ${farmById(a.farmId).name}`, "info") };
     }

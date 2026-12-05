@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Menu, X } from "lucide-react";
 import { Button } from "./primitives";
 import { PauseMotionToggle } from "./PauseMotionToggle";
 
@@ -36,6 +37,8 @@ export function Nav() {
   const wrapRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
+
+  const active = useActiveSection();
 
   const close = useCallback((returnFocus: boolean) => {
     setOpen(false);
@@ -81,8 +84,20 @@ export function Nav() {
         <ul className="hidden items-center gap-7 lg:flex">
           {links.map((l) => (
             <li key={l.href}>
-              <a href={l.href} className="rounded-sm text-sm text-ink-muted transition-colors hover:text-ink">
+              <a
+                href={l.href}
+                aria-current={active === l.href ? "location" : undefined}
+                className={`relative rounded-sm py-1 text-sm transition-colors ${
+                  active === l.href ? "font-medium text-primary" : "text-ink-muted hover:text-primary"
+                }`}
+              >
                 {l.label}
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-0 -bottom-0.5 h-px origin-left bg-primary transition-transform duration-500 ${
+                    active === l.href ? "scale-x-100" : "scale-x-0"
+                  }`}
+                />
               </a>
             </li>
           ))}
@@ -102,9 +117,7 @@ export function Nav() {
             onClick={() => setOpen((v) => !v)}
             className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-white/60 text-ink lg:hidden"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-              {open ? <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /> : <path d="M2.5 5h11M2.5 11h11" />}
-            </svg>
+            {open ? <X size={18} strokeWidth={1.5} aria-hidden="true" /> : <Menu size={18} strokeWidth={1.5} aria-hidden="true" />}
           </button>
         </div>
       </nav>
@@ -120,7 +133,8 @@ export function Nav() {
               <a
                 href={l.href}
                 onClick={() => close(false)}
-                className="block rounded-sm py-3 font-display text-xl text-ink"
+                aria-current={active === l.href ? "location" : undefined}
+                className={`block rounded-sm py-3 font-display text-xl ${active === l.href ? "text-primary" : "text-ink"}`}
               >
                 {l.label}
               </a>
@@ -130,4 +144,25 @@ export function Nav() {
       ) : null}
     </header>
   );
+}
+
+/** The nav link whose section crosses the upper part of the screen. */
+function useActiveSection() {
+  const [active, setActive] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(`#${e.target.id}`);
+      },
+      { rootMargin: "-30% 0px -60% 0px" },
+    );
+    const ids = [...links.map((l) => l.href.slice(1)), "top", "contact"];
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
+  return active;
 }

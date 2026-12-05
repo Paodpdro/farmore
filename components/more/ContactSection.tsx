@@ -25,28 +25,28 @@ export function ContactSection() {
   }
 
   return (
-    <Section id="contact" tone="sage" aria-labelledby="contact-heading">
+    <Section id="contact" tone="forest" aria-labelledby="contact-heading">
       <div className="grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
         <div>
           <Reveal>
-            <Eyebrow>Get involved</Eyebrow>
+            <Eyebrow tone="onDark">Get involved</Eyebrow>
           </Reveal>
           <Reveal delay={0.05} className="mt-5">
-            <Heading id="contact-heading" size="xl" text="Bring Farmore to your farm." emphasis="your farm." />
+            <Heading id="contact-heading" tone="onDark" size="xl" text="Bring Farmore to your farm." emphasis="your farm." />
           </Reveal>
           <Reveal delay={0.1} className="mt-6">
-            <p className="font-display text-2xl text-ink">
-              …or join as a <em className="italic font-normal text-primary-deep">kitchen.</em>
+            <p className="font-display text-2xl text-on-ink">
+              …or join as a <em className="italic font-normal text-accent-soft">kitchen.</em>
             </p>
           </Reveal>
         </div>
 
         <Reveal delay={0.1}>
-          <div className="rounded-lg border border-line bg-white/70 p-6 md:p-8">
+          <div className="rounded-lg border border-forest-line bg-forest-card p-6 md:p-8">
             {done ? null : (
               <form onSubmit={onSubmit} noValidate className="space-y-6">
                 <fieldset>
-                  <legend className="mb-3 text-sm font-medium text-ink">I am…</legend>
+                  <legend className="mb-3 text-base font-medium text-on-ink">I am…</legend>
                   <div className="flex flex-wrap gap-2">
                     {roles.map((r) => (
                       <label key={r} className="cursor-pointer">
@@ -58,7 +58,7 @@ export function ContactSection() {
                           onChange={() => setRole(r)}
                           className="peer sr-only"
                         />
-                        <span className="inline-flex h-11 items-center rounded-full border border-ink/40 px-4 text-sm text-ink transition-colors peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+                        <span className="inline-flex h-11 items-center rounded-md border border-forest-line px-4 text-base text-on-ink transition-colors hover:border-primary-soft/60 peer-checked:border-primary-soft peer-checked:bg-primary-soft peer-checked:text-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-soft">
                           {r}
                         </span>
                       </label>
@@ -66,7 +66,7 @@ export function ContactSection() {
                   </div>
                 </fieldset>
                 <div>
-                  <label htmlFor="contact-email" className="mb-2 block text-sm font-medium text-ink">
+                  <label htmlFor="contact-email" className="mb-2 block text-base font-medium text-on-ink">
                     Email address
                   </label>
                   <input
@@ -89,18 +89,18 @@ export function ContactSection() {
             )}
             <div role="status" aria-live="polite">
               {error ? (
-                <p id="contact-error" className="mt-4 text-sm font-medium text-alert">
+                <p id="contact-error" className="mt-4 text-base font-medium text-accent-soft">
                   {error}
                 </p>
               ) : null}
               {done ? (
                 <div>
-                  <p className="font-display text-2xl text-ink">Thanks — we&rsquo;ll be in touch.</p>
-                  <p className="mt-2 text-ink-muted">Noted: {done}.</p>
+                  <p className="font-display text-2xl text-on-ink">Thanks — we&rsquo;ll be in touch.</p>
+                  <p className="mt-2 text-on-ink-muted">Noted: {done}.</p>
                 </div>
               ) : null}
             </div>
-            <p className="mt-6 text-sm text-ink-muted">Demo form — nothing is sent.</p>
+            <p className="mt-6 text-sm text-on-ink-muted">Demo form — nothing is sent.</p>
           </div>
         </Reveal>
       </div>

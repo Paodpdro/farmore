@@ -1,28 +1,17 @@
 "use client";
 
 import { useEffect, useRef, type KeyboardEvent } from "react";
+import { ChevronDown, Play, RotateCcw } from "lucide-react";
 import { Button, Chip, Eyebrow, Heading, Lede, Section, useMotionPaused } from "@/components/shell";
-import {
-  SAMPLE_DATA_LABEL,
-  cropLabel,
-  demoScript,
-  farmById,
-  farms,
-  heroFarm,
-  type DemoTab,
-} from "@/lib/mock-data";
-import { ForecastPanel } from "./ForecastPanel";
-import { MarketplacePanel } from "./MarketplacePanel";
-import { OverviewPanel } from "./OverviewPanel";
-import { SensorsPanel } from "./SensorsPanel";
+import { SAMPLE_DATA_LABEL, cropLabel, demoScript, farmById, farms, type DemoTab } from "@/lib/mock-data";
+import { DetailsView } from "./DetailsView";
+import { TodayView } from "./TodayView";
 import { Highlight, useWalkthrough } from "./Walkthrough";
 import { useDemoStore } from "./store";
 
 const TABS: { id: DemoTab; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "sensors", label: "Sensors" },
-  { id: "forecast", label: "Forecast" },
-  { id: "marketplace", label: "Marketplace" },
+  { id: "today", label: "Today" },
+  { id: "details", label: "Details" },
 ];
 
 const STATUS_TONE = { online: "healthy", syncing: "surplus", offline: "shortage" } as const;
@@ -45,7 +34,7 @@ export function DemoSection() {
   const tabRefs = useRef<Partial<Record<DemoTab, HTMLButtonElement | null>>>({});
 
   /* Live sensor stream: ~600ms per minute of data; frozen when motion is paused. */
-  const streaming = !paused && state.sensorStatus !== "offline" && (state.tab === "sensors" || state.playing);
+  const streaming = !paused && state.sensorStatus !== "offline" && (state.tab === "details" || state.playing);
   useEffect(() => {
     if (!streaming) return;
     const id = setInterval(() => dispatch({ type: "tick" }), state.playing ? 150 : 600);
@@ -123,55 +112,31 @@ export function DemoSection() {
 
   const step = state.stepIndex >= 0 ? demoScript[state.stepIndex] : null;
   const farm = farmById(state.farmId);
-  const farmSlug = farm.id.replace(/^farm-/, "");
   const cropName = cropLabel[farm.crop].plural;
 
   return (
-    <Section id="demo" tone="deep" aria-labelledby="demo-heading">
-      <Eyebrow number="02">Live demo</Eyebrow>
-      <Heading id="demo-heading" as="h2" className="mt-4 max-w-[18ch]" text="From sensor to supper, in one screen." emphasis="one screen." />
-      <Lede className="mt-4">
-        Follow a single {heroFarm.crop} harvest from a field sensor to a kitchen. Every button works.
-      </Lede>
-
-      <div
-        ref={frameRef}
-        onPointerDownCapture={interrupt}
-        onKeyDownCapture={onKeyDownCapture}
-        className="relative mt-10 overflow-hidden rounded-lg border border-line bg-white shadow-[0_24px_60px_-30px] shadow-ink/30"
-      >
-        {/* browser chrome */}
-        <div className="flex items-center gap-3 border-b border-line bg-bg px-4 py-2.5">
-          <div aria-hidden="true" className="flex gap-1.5">
-            <span className="size-2.5 rounded-full bg-alert/70" />
-            <span className="size-2.5 rounded-full bg-accent/80" />
-            <span className="size-2.5 rounded-full bg-primary/70" />
-          </div>
-          <div className="min-w-0 flex-1 truncate rounded-full border border-line bg-white px-3 py-1 text-center text-xs text-ink-muted">
-            app.farmore.qa/farm/{farmSlug}
-          </div>
-          <span className="shrink-0 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-on-ink">
-            {SAMPLE_DATA_LABEL}
-          </span>
-        </div>
-
-        {/* walkthrough controls + caption (outside the mock app) */}
-        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-primary-soft/60 px-4 py-2">
-          <div className="flex gap-2">
+    <Section id="demo" tone="tint" aria-labelledby="demo-heading">
+      <div className="grid items-start gap-10 lg:grid-cols-[1fr_440px] lg:gap-16">
+        {/* ---------- explainer + walkthrough controls ---------- */}
+        <div className="lg:sticky lg:top-28">
+          <Eyebrow number="02">Live demo</Eyebrow>
+          <Heading id="demo-heading" as="h2" className="mt-4 max-w-[18ch]" text="From sensor to supper, in one screen." emphasis="one screen." />
+          <Lede className="mt-4">
+            What a farmer sees between tasks: how the crop is doing, how much is coming, and one tap to sell or give the extra.
+          </Lede>
+          <div className="mt-8 flex flex-wrap gap-3">
             <Button
-              size="sm"
+              size="lg"
               onClick={play}
-              disabled={false}
-              aria-label={state.playing ? "Walkthrough playing. Click anywhere to stop." : "Play walkthrough"}
-              icon={
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M2 1l7 4-7 4z" /></svg>
-              }
+              aria-label={state.playing ? "Walkthrough playing. Click anywhere in the app to stop." : "Play walkthrough"}
+              icon={<Play size={16} strokeWidth={1.5} />}
             >
               {state.playing ? "Playing…" : "Play walkthrough"}
             </Button>
             <Button
-              size="sm"
+              size="lg"
               variant="secondary"
+              icon={<RotateCcw size={16} strokeWidth={1.5} />}
               onClick={() => {
                 clear();
                 dispatch({ type: "reset" });
@@ -180,79 +145,90 @@ export function DemoSection() {
               Reset
             </Button>
           </div>
-          <p aria-live="polite" className="min-h-5 min-w-0 basis-full text-sm text-ink sm:basis-0 sm:flex-1">
+          <p aria-live="polite" className="mt-5 min-h-14 max-w-[44ch] text-lg text-ink">
             {step ? (
               <>
-                <span className="mr-2 font-medium tabular-nums text-primary-deep">
-                  {state.stepIndex + 1} / {demoScript.length}
+                <span className="mr-2 font-medium tabular-nums text-primary">
+                  {state.stepIndex + 1}/{demoScript.length}
                 </span>
                 {step.caption}
               </>
             ) : (
               <span className="text-ink-muted">
-                {state.playing ? "Starting…" : "Press Play walkthrough, or click around. Click anywhere to take over."}
+                {state.playing ? "Starting…" : "Press Play, or try the app yourself. Tap anywhere in it to take over."}
               </span>
             )}
           </p>
+          <Chip tone="neutral" dot className="mt-4">
+            {SAMPLE_DATA_LABEL}
+          </Chip>
         </div>
 
-        {/* mock app */}
-        <div className="relative bg-bg">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-white px-4 py-3">
-            <div className="min-w-0">
-              <label htmlFor="demo-farm-select" className="sr-only">Farm</label>
-              <div className="relative inline-flex items-center">
-                <select
-                  id="demo-farm-select"
-                  value={state.farmId}
-                  onChange={(e) => dispatch({ type: "selectFarm", farmId: e.target.value })}
-                  className="cursor-pointer appearance-none rounded-sm bg-transparent py-0.5 pr-7 font-display text-xl leading-tight text-ink hover:text-primary-deep"
-                >
-                  {farms.map((f) => (
-                    <option key={f.id} value={f.id}>{f.name}</option>
-                  ))}
-                </select>
-                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" className="pointer-events-none absolute right-1.5 text-ink-muted">
-                  <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                </svg>
+        {/* ---------- the farmer app, phone-sized ---------- */}
+        <div
+          ref={frameRef}
+          onPointerDownCapture={interrupt}
+          onKeyDownCapture={onKeyDownCapture}
+          className="relative mx-auto w-full max-w-[440px] overflow-hidden rounded-[1.75rem] border border-line bg-bg shadow-lg"
+        >
+          <div className="border-b border-line bg-white px-5 pb-3 pt-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <label htmlFor="demo-farm-select" className="sr-only">
+                  Farm
+                </label>
+                <div className="relative inline-flex max-w-full items-center">
+                  <select
+                    id="demo-farm-select"
+                    value={state.farmId}
+                    onChange={(e) => dispatch({ type: "selectFarm", farmId: e.target.value })}
+                    className="min-h-12 max-w-full cursor-pointer appearance-none truncate rounded-sm bg-transparent pr-8 font-display text-2xl leading-tight text-ink hover:text-primary"
+                  >
+                    {farms.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={18} strokeWidth={1.5} aria-hidden="true" className="pointer-events-none absolute right-1 text-ink-muted" />
+                </div>
+                <p className="text-base text-ink-muted">
+                  {farm.area} · <span className="capitalize">{cropName}</span>
+                </p>
               </div>
-              <p className="text-xs text-ink-muted">
-                {farm.area} · <span className="capitalize">{cropName}</span> · Sensor{" "}
-                <span className="font-mono text-ink">{farm.sensorId}</span>
-              </p>
+              <span id="demo-sensor-status" className="mt-2 inline-flex shrink-0" role="status">
+                <Chip tone={STATUS_TONE[state.sensorStatus]} dot>
+                  Sensor {STATUS_LABEL[state.sensorStatus].toLowerCase()}
+                </Chip>
+              </span>
             </div>
-            <span id="demo-sensor-status" className="inline-flex" role="status">
-              <Chip tone={STATUS_TONE[state.sensorStatus]} dot>
-                Sensor {STATUS_LABEL[state.sensorStatus]}
-              </Chip>
-            </span>
-          </div>
 
-          <div role="tablist" aria-label="Farm dashboard" className="flex gap-1 overflow-x-auto border-b border-line bg-white px-3">
-            {TABS.map((t) => {
-              const sel = state.tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  ref={(el) => {
-                    tabRefs.current[t.id] = el;
-                  }}
-                  id={`demo-tab-${t.id}`}
-                  role="tab"
-                  type="button"
-                  aria-selected={sel}
-                  aria-controls={`demo-panel-${t.id}`}
-                  tabIndex={sel ? 0 : -1}
-                  onClick={() => dispatch({ type: "selectTab", tab: t.id })}
-                  onKeyDown={onTabKey}
-                  className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
-                    sel ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              );
-            })}
+            <div role="tablist" aria-label="Farm app" className="mt-3 grid grid-cols-2 gap-1 rounded-md bg-bg-deep p-1">
+              {TABS.map((t) => {
+                const sel = state.tab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    ref={(el) => {
+                      tabRefs.current[t.id] = el;
+                    }}
+                    id={`demo-tab-${t.id}`}
+                    role="tab"
+                    type="button"
+                    aria-selected={sel}
+                    aria-controls={`demo-panel-${t.id}`}
+                    tabIndex={sel ? 0 : -1}
+                    onClick={() => dispatch({ type: "selectTab", tab: t.id })}
+                    onKeyDown={onTabKey}
+                    className={`min-h-12 rounded-sm text-lg font-medium transition-colors ${
+                      sel ? "bg-white text-primary shadow-sm" : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div
@@ -260,17 +236,14 @@ export function DemoSection() {
             id={`demo-panel-${state.tab}`}
             aria-labelledby={`demo-tab-${state.tab}`}
             tabIndex={0}
-            className="min-h-[392px] p-4"
+            className="min-h-[640px] p-4 pb-20"
           >
-            {state.tab === "overview" ? <OverviewPanel state={state} /> : null}
-            {state.tab === "sensors" ? <SensorsPanel state={state} motionPaused={paused} /> : null}
-            {state.tab === "forecast" ? <ForecastPanel state={state} /> : null}
-            {state.tab === "marketplace" ? <MarketplacePanel state={state} dispatch={dispatch} /> : null}
+            {state.tab === "today" ? <TodayView state={state} dispatch={dispatch} /> : <DetailsView state={state} dispatch={dispatch} />}
           </div>
 
-          <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-3">
+          <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4">
             {state.toast ? (
-              <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-ink px-4 py-2 text-sm text-on-ink shadow-lg">
+              <div className="pointer-events-auto flex items-center gap-3 rounded-md bg-ink px-4 py-3 text-base text-on-ink shadow-lg">
                 <span>{state.toast.text}</span>
                 {state.toast.undoMatchId ? (
                   <button
@@ -284,15 +257,15 @@ export function DemoSection() {
               </div>
             ) : null}
           </div>
-        </div>
 
-        <Highlight
-          frameRef={frameRef}
-          targetId={step?.target ?? null}
-          active={state.playing && step !== null}
-          instant={paused}
-          depKey={`${state.tab}-${state.matches.length}-${state.stepIndex}`}
-        />
+          <Highlight
+            frameRef={frameRef}
+            targetId={step?.target ?? null}
+            active={state.playing && step !== null}
+            instant={paused}
+            depKey={`${state.tab}-${state.matches.length}-${state.stepIndex}`}
+          />
+        </div>
       </div>
     </Section>
   );

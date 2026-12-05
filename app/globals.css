@@ -13,6 +13,11 @@
   --color-primary: #2f6b3f;
   --color-primary-deep: #1f4a2b;
   --color-primary-soft: #dce8d5;
+  --color-primary-tint: #eef3e9;
+  --color-forest: #173b2a;
+  --color-forest-deep: #0f2b1e;
+  --color-forest-line: #2e5442;
+  --color-forest-card: #1e4633;
   --color-accent: #e0a33a;
   --color-accent-soft: #f6e6c4;
   --color-alert: #c4573a;
@@ -20,6 +25,7 @@
   --color-sand: #e9dfc7;
   --color-sand-deep: #d9cba6;
   --color-sea: #cfe0dc;
+  --color-sea-deep: #a9cdc2;
   --color-on-ink: #f6f4ec;
   --color-on-ink-muted: #b9c4bc;
 
@@ -28,9 +34,18 @@
   --color-shortage: #c4573a;
   --color-flow: #2f6b3f;
 
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 22px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* soft, low shadows (tinted with ink) */
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--color-ink) 6%, transparent);
+  --shadow-md: 0 1px 2px color-mix(in srgb, var(--color-ink) 5%, transparent), 0 10px 28px -14px color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --shadow-lg: 0 2px 4px color-mix(in srgb, var(--color-ink) 5%, transparent), 0 24px 48px -24px color-mix(in srgb, var(--color-ink) 30%, transparent);
+
+  --ease-out: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --default-transition-duration: 250ms;
+  --default-transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 @theme inline {
@@ -66,6 +81,12 @@ body {
   outline-offset: 3px;
 }
 
-.bg-ink :focus-visible {
-  outline-color: var(--color-accent);
+.bg-ink :focus-visible,
+.bg-forest :focus-visible,
+.bg-forest-deep :focus-visible {
+  outline-color: var(--color-primary-soft);
+}
+
+a {
+  text-underline-offset: 4px;
 }
