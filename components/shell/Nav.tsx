@@ -5,9 +5,11 @@ import { Button } from "./primitives";
 import { PauseMotionToggle } from "./PauseMotionToggle";
 
 const links = [
-  { href: "#demo", label: "Demo" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#model", label: "Model" },
+  { href: "#demo", label: "Live demo" },
+  { href: "#why", label: "Why it matters" },
+  { href: "#model", label: "How it works" },
+  { href: "#impact", label: "Impact" },
+  { href: "#team", label: "Team" },
   { href: "#faq", label: "FAQ" },
 ] as const;
 
@@ -17,17 +19,6 @@ function subscribeScroll(cb: () => void) {
 }
 const getScrolled = () => window.scrollY > 8;
 const getScrolledServer = () => false;
-
-function Mark() {
-  return (
-    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true" className="text-primary">
-      <path d="M13 15V8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M13 9c0-3 2-5 5.5-5 0 3-2 5-5.5 5Z" fill="currentColor" />
-      <path d="M13 11.5C13 9 11.2 7.5 8 7.5c0 2.6 1.8 4 5 4Z" fill="currentColor" opacity="0.55" />
-      <path d="M3 18.5h20M3 22.5h20" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 export function Nav() {
   const scrolled = useSyncExternalStore(subscribeScroll, getScrolled, getScrolledServer);
@@ -50,7 +41,7 @@ export function Nav() {
     const onPointer = (e: PointerEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) close(false);
     };
-    const mq = window.matchMedia("(min-width: 768px)");
+    const mq = window.matchMedia("(min-width: 1024px)");
     const onMq = () => {
       if (mq.matches) close(false);
     };
@@ -67,20 +58,24 @@ export function Nav() {
   return (
     <header
       ref={wrapRef}
-      className={`sticky top-0 z-50 border-b bg-bg/80 backdrop-blur transition-colors ${
+      className={`sticky top-0 z-50 border-b bg-surface-100/90 backdrop-blur transition-colors duration-150 ${
         scrolled || open ? "border-line" : "border-transparent"
       }`}
     >
-      <nav aria-label="Primary" className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-3 px-5 md:px-8">
-        <a href="#top" className="flex items-center gap-2 rounded-sm" aria-label="Farmore, back to top">
-          <Mark />
-          <span className="font-display text-xl font-medium tracking-tight text-ink">Farmore</span>
+      <nav aria-label="Primary" className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-6 px-5 md:px-8">
+        <a href="#top" className="flex shrink-0 items-center gap-2 rounded-sm text-base font-semibold text-ink no-underline" aria-label="Farmore, back to top">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/farmore-app-icon.svg" alt="" width={28} height={28} className="size-7 rounded-[6px]" />
+          Farmore
         </a>
 
-        <ul className="hidden items-center gap-8 md:flex">
+        <ul className="hidden flex-1 items-center gap-1 lg:flex">
           {links.map((l) => (
             <li key={l.href}>
-              <a href={l.href} className="rounded-sm text-sm text-ink-muted transition-colors hover:text-ink">
+              <a
+                href={l.href}
+                className="block h-8 rounded-sm px-3 text-sm font-medium leading-8 text-ink-secondary no-underline transition-colors duration-150 hover:bg-surface-200 hover:text-ink"
+              >
                 {l.label}
               </a>
             </li>
@@ -89,8 +84,8 @@ export function Nav() {
 
         <div className="flex items-center gap-2">
           <PauseMotionToggle />
-          <Button href="#contact" size="sm">
-            Partner<span className="max-[420px]:sr-only">&nbsp;with us</span>
+          <Button href="#contact" variant="primary" size="sm">
+            Partner with us
           </Button>
           <button
             ref={buttonRef}
@@ -99,9 +94,9 @@ export function Nav() {
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-white/60 text-ink md:hidden"
+            className="fm-btn fm-btn-sm w-8 justify-center px-0 lg:hidden"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               {open ? <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /> : <path d="M2.5 5h11M2.5 11h11" />}
             </svg>
           </button>
@@ -109,18 +104,10 @@ export function Nav() {
       </nav>
 
       {open ? (
-        <ul
-          id="mobile-menu"
-          ref={menuRef}
-          className="mx-auto flex w-full max-w-[1200px] flex-col px-5 pb-4 md:hidden"
-        >
+        <ul id="mobile-menu" ref={menuRef} className="mx-auto flex w-full max-w-[1200px] flex-col px-5 pb-3 lg:hidden">
           {links.map((l) => (
             <li key={l.href} className="border-t border-line first:border-t-0">
-              <a
-                href={l.href}
-                onClick={() => close(false)}
-                className="block rounded-sm py-3 font-display text-xl text-ink"
-              >
+              <a href={l.href} onClick={() => close(false)} className="block rounded-sm py-3 text-base font-medium text-ink no-underline">
                 {l.label}
               </a>
             </li>

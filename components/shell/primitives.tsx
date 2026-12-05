@@ -1,17 +1,28 @@
+/**
+ * Landing-page primitives built on the Farmore design system
+ * (../design system/Farmore: README.md, tokens.css, components/bundle.css).
+ *
+ * Rules these enforce: Figtree 400/500 (600 only for card titles), sentence case,
+ * no italic, no uppercase tracked labels, one accent (field green), radius-md
+ * buttons, pills only for grade/status chips, colour always paired with a word.
+ */
 import { createElement, type ReactNode, type ButtonHTMLAttributes, type AnchorHTMLAttributes } from "react";
 
 /* ---------- Section ---------- */
 
+/**
+ * Landing sections alternate surface-0 and surface-100, 80–128px apart.
+ * `dark` uses the system's dark theme (data-theme="dark") for one brand moment.
+ */
 const sectionTone = {
-  default: "bg-bg text-ink",
-  deep: "bg-bg-deep text-ink",
-  sage: "bg-primary-soft text-ink",
-  ink: "bg-ink text-on-ink",
+  base: "bg-surface-0 text-ink",
+  raised: "bg-surface-100 text-ink",
+  dark: "bg-surface-0 text-ink",
 } as const;
 
 export function Section({
   id,
-  tone = "default",
+  tone = "base",
   className = "",
   children,
   "aria-labelledby": labelledBy,
@@ -22,135 +33,97 @@ export function Section({
   children?: ReactNode;
   "aria-labelledby"?: string;
 }) {
+  const dark = tone === "dark";
   return (
-    <section id={id} aria-labelledby={labelledBy} className={`${sectionTone[tone]} py-[72px] md:py-32`}>
+    <section
+      id={id}
+      aria-labelledby={labelledBy}
+      data-theme={dark ? "dark" : undefined}
+      className={`${sectionTone[tone]} py-20 md:py-28`}
+    >
       <div className={`mx-auto w-full max-w-[1200px] px-5 md:px-8 ${className}`}>{children}</div>
     </section>
   );
 }
 
-/* ---------- Eyebrow ---------- */
+/* ---------- Kicker (replaces uppercase eyebrows) ---------- */
 
-export function Eyebrow({
-  children,
-  number,
-  className = "",
-  tone = "default",
-}: {
-  children: ReactNode;
-  number?: string;
-  className?: string;
-  tone?: "default" | "onDark";
-}) {
-  const onDark = tone === "onDark";
-  return (
-    <p
-      className={`flex items-center gap-3 font-sans text-xs font-medium uppercase tracking-[0.18em] ${
-        onDark ? "text-on-ink-muted" : "text-ink-muted"
-      } ${className}`}
-    >
-      {number ? (
-        <>
-          <span className={`tabular-nums ${onDark ? "text-accent" : "text-primary"}`}>{number}</span>
-          <span aria-hidden="true" className={`h-px w-6 ${onDark ? "bg-white/30" : "bg-line"}`} />
-        </>
-      ) : null}
-      <span>{children}</span>
-    </p>
-  );
+export function Kicker({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <p className={`text-sm font-medium leading-5 text-brand-text ${className}`}>{children}</p>;
 }
 
 /* ---------- Heading ---------- */
 
+/** hero 64/68 (40 on mobile) · display 48/52 · h1 32/38 · h2 24/30. Weight 500, tracking only at 40px+. */
 const headingSize = {
-  xl: "text-[clamp(2.75rem,6vw,5.5rem)] leading-[1.02] tracking-[-0.025em]",
-  lg: "text-[clamp(2.25rem,4.5vw,3.75rem)] leading-[1.06] tracking-[-0.02em]",
-  md: "text-[clamp(1.5rem,2.4vw,2rem)] leading-[1.15] tracking-[-0.01em]",
+  hero: "text-[40px] leading-[44px] tracking-[-1px] md:text-[64px] md:leading-[68px] md:tracking-[-1.9px]",
+  display: "text-[34px] leading-[40px] tracking-[-0.5px] md:text-[48px] md:leading-[52px] md:tracking-[-1px]",
+  h1: "text-[26px] leading-[32px] md:text-[32px] md:leading-[38px] md:tracking-[-0.5px]",
+  h2: "text-2xl leading-[30px]",
 } as const;
 
 function escapeRe(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * `emphasis` sets one phrase in brand-text colour (never italic). Use it at most
+ * once per screen; most headings need none.
+ */
 export function Heading({
   as = "h2",
-  size = "lg",
+  size = "display",
   children,
   text,
   emphasis,
   id,
   className = "",
-  tone = "default",
 }: {
   as?: "h1" | "h2" | "h3";
-  size?: "xl" | "lg" | "md";
+  size?: keyof typeof headingSize;
   children?: ReactNode;
   text?: string;
   emphasis?: string | string[];
   id?: string;
   className?: string;
-  tone?: "default" | "onDark";
 }) {
-  const emClass = `italic font-normal ${tone === "onDark" ? "text-accent-soft" : "text-primary"}`;
   let content: ReactNode = children;
-
   if (text !== undefined) {
     const phrases = (Array.isArray(emphasis) ? emphasis : emphasis ? [emphasis] : [])
       .filter(Boolean)
       .sort((a, b) => b.length - a.length);
-    if (phrases.length === 0) {
-      content = text;
-    } else {
-      const parts = text.split(new RegExp(`(${phrases.map(escapeRe).join("|")})`));
-      content = parts.map((part, i) =>
-        i % 2 === 1 ? (
-          <em key={i} className={emClass}>
-            {part}
-          </em>
-        ) : (
-          part
-        ),
-      );
-    }
+    content =
+      phrases.length === 0
+        ? text
+        : text.split(new RegExp(`(${phrases.map(escapeRe).join("|")})`)).map((part, i) =>
+            i % 2 === 1 ? (
+              <span key={i} className="text-brand-text">
+                {part}
+              </span>
+            ) : (
+              part
+            ),
+          );
   }
-
   return createElement(
     as,
-    {
-      id,
-      className: `font-display font-medium text-balance ${headingSize[size]} ${
-        tone === "onDark" ? "text-on-ink" : "text-ink"
-      } ${className}`,
-    },
+    { id, className: `font-medium text-balance text-ink ${headingSize[size]} ${className}` },
     content,
   );
 }
 
 /* ---------- Lede ---------- */
 
-export function Lede({
-  children,
-  className = "",
-  tone = "default",
-}: {
-  children: ReactNode;
-  className?: string;
-  tone?: "default" | "onDark";
-}) {
-  return (
-    <p className={`max-w-[56ch] text-lg leading-relaxed ${tone === "onDark" ? "text-on-ink-muted" : "text-ink-muted"} ${className}`}>
-      {children}
-    </p>
-  );
+/** body-lg 18/28 in ink-secondary, at most 36rem wide. */
+export function Lede({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <p className={`max-w-[36rem] text-lg leading-7 text-ink-secondary ${className}`}>{children}</p>;
 }
 
 /* ---------- Card ---------- */
 
 const cardTone = {
-  plain: "border-line bg-white/60",
-  sage: "border-transparent bg-primary-soft",
-  sand: "border-transparent bg-sand",
-  placeholder: "border-dashed border-ink-muted/40 bg-transparent text-ink-muted",
+  plain: "border border-line bg-surface-100 shadow-[var(--shadow-1)]",
+  well: "bg-surface-200",
 } as const;
 
 export function Card({
@@ -164,29 +137,26 @@ export function Card({
   className?: string;
   children?: ReactNode;
 }) {
-  return createElement(
-    as,
-    { className: `rounded-lg border p-6 md:p-8 ${cardTone[tone]} ${className}` },
-    children,
-  );
+  return createElement(as, { className: `rounded-lg p-5 md:p-6 ${cardTone[tone]} ${className}` }, children);
 }
 
-/* ---------- Button ---------- */
+/* ---------- Button (fm-btn) ---------- */
 
 const buttonVariant = {
-  primary: "bg-primary text-white hover:bg-primary-deep border border-transparent",
-  secondary: "border border-ink text-ink hover:bg-ink hover:text-white",
-  ghost: "border border-transparent text-ink hover:underline underline-offset-4",
+  primary: "fm-btn fm-btn-primary",
+  secondary: "fm-btn",
+  ghost: "fm-btn fm-btn-ghost",
 } as const;
 const buttonSize = {
-  sm: "h-9 px-4 text-sm",
-  md: "h-11 px-6 text-sm",
-  lg: "h-14 px-8 text-base",
+  sm: "fm-btn-sm",
+  md: "",
+  lg: "fm-btn-lg",
 } as const;
 
 type ButtonOwn = {
   variant?: keyof typeof buttonVariant;
   size?: keyof typeof buttonSize;
+  /** Lucide-style 16px icon; placed before the label. */
   icon?: ReactNode;
 };
 export type ButtonProps =
@@ -194,72 +164,89 @@ export type ButtonProps =
   | (ButtonOwn & { href?: undefined } & ButtonHTMLAttributes<HTMLButtonElement>);
 
 export function Button(props: ButtonProps) {
-  const { variant = "primary", size = "md", icon, className = "", children, ...rest } = props;
-  const cls = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-sans font-medium transition-colors focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${buttonVariant[variant]} ${buttonSize[size]} ${className}`;
+  const { variant = "secondary", size = "md", icon, className = "", children, ...rest } = props;
+  const cls = `${buttonVariant[variant]} ${buttonSize[size]} justify-center whitespace-nowrap no-underline ${className}`;
   const inner = (
     <>
+      {icon ? (
+        <span aria-hidden="true" className="inline-flex">
+          {icon}
+        </span>
+      ) : null}
       {children}
-      {icon ? <span aria-hidden="true" className="inline-flex">{icon}</span> : null}
     </>
   );
   if ("href" in rest && rest.href !== undefined) {
-    const anchorProps = rest as AnchorHTMLAttributes<HTMLAnchorElement>;
     return (
-      <a {...anchorProps} className={cls}>
+      <a {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)} className={cls}>
         {inner}
       </a>
     );
   }
-  const buttonProps = rest as ButtonHTMLAttributes<HTMLButtonElement>;
   return (
-    <button type="button" {...buttonProps} className={cls}>
+    <button type="button" {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)} className={cls}>
       {inner}
     </button>
   );
 }
 
-/* ---------- Chip ---------- */
+/* ---------- Chips (fm-chip) ---------- */
 
-const chipTone = {
-  neutral: { box: "bg-white/70 text-ink-muted border border-line", dot: "bg-ink-muted" },
-  healthy: { box: "bg-primary-soft text-primary-deep", dot: "bg-primary" },
-  surplus: { box: "bg-accent-soft text-ink", dot: "bg-accent" },
-  shortage: { box: "bg-alert-soft text-alert", dot: "bg-alert" },
-  info: { box: "bg-sea text-ink", dot: "bg-ink-muted" },
-} as const;
+/** Grades: one batch, three good destinations. Never use these colours for anything else. */
+export type Grade = "fresh" | "process" | "compost";
+export const gradeLabel: Record<Grade, string> = { fresh: "Fresh", process: "Processing", compost: "Compost" };
 
-export function Chip({
-  tone = "neutral",
-  children,
+export function GradeChip({ grade, children, className = "" }: { grade: Grade; children?: ReactNode; className?: string }) {
+  return <span className={`fm-chip fm-chip-${grade} ${className}`}>{children ?? gradeLabel[grade]}</span>;
+}
+
+/** Status: a dot plus words. `plain` drops the dot for neutral tags (crop, farm). */
+export type Status = "ok" | "warning" | "danger" | "neutral" | "plain";
+const statusClass: Record<Status, string> = {
+  ok: "fm-chip fm-chip-fresh",
+  warning: "fm-chip fm-chip-warning",
+  danger: "fm-chip fm-chip-danger",
+  neutral: "fm-chip",
+  plain: "fm-chip fm-chip-plain",
+};
+export function StatusChip({ status = "neutral", children, className = "" }: { status?: Status; children: ReactNode; className?: string }) {
+  return <span className={`${statusClass[status]} ${className}`}>{children}</span>;
+}
+
+/* ---------- Readout (the signature) ---------- */
+
+/** A station measurement in IBM Plex Mono with its unit, e.g. Brix 5.8°. Use only for measurements. */
+export function Readout({ children, className = "", small = false }: { children: ReactNode; className?: string; small?: boolean }) {
+  return <span className={`${small ? "fm-meta" : "fm-readout"} ${className}`}>{children}</span>;
+}
+
+/* ---------- StatTile (fm-stat) ---------- */
+
+export function StatTile({
+  label,
+  value,
+  unit,
+  note,
+  keyFigure = false,
   className = "",
-  dot = false,
 }: {
-  tone?: keyof typeof chipTone;
-  children: ReactNode;
+  label: ReactNode;
+  value: ReactNode;
+  unit?: ReactNode;
+  /** Change vs a named comparison, or the source. */
+  note?: ReactNode;
+  keyFigure?: boolean;
   className?: string;
-  dot?: boolean;
 }) {
-  const t = chipTone[tone];
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-sans text-xs font-medium ${t.box} ${className}`}
-    >
-      {dot ? <span aria-hidden="true" className={`size-1.5 rounded-full ${t.dot}`} /> : null}
-      {children}
-    </span>
+    <div className={`fm-stat ${keyFigure ? "fm-stat-key" : ""} ${className}`}>
+      <span className="fm-stat-label">{label}</span>
+      <span className="fm-stat-value">
+        {value}
+        {unit ? <small>{unit}</small> : null}
+      </span>
+      {note ? <span className="fm-stat-delta">{note}</span> : null}
+    </div>
   );
 }
 
-/* ---------- ChapterNumber ---------- */
-
-export function ChapterNumber({ n, className = "" }: { n: number | string; className?: string }) {
-  const label = typeof n === "number" ? String(n).padStart(2, "0") : n;
-  return (
-    <span
-      aria-hidden="true"
-      className={`block font-display text-5xl font-light leading-none tabular-nums text-primary/30 md:text-6xl ${className}`}
-    >
-      {label}
-    </span>
-  );
-}

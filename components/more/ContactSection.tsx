@@ -1,108 +1,129 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { Section, Eyebrow, Heading, Button, Reveal } from "@/components/shell";
-
-const roles = ["I'm a farm", "I'm a kitchen", "I'm a food bank"] as const;
-type Role = (typeof roles)[number];
+import { useId, useState, type FormEvent } from "react";
+import Image from "next/image";
+import { Section, Kicker, Heading, Button, Reveal } from "@/components/shell";
+import { Timeline } from "./Timeline";
+import { CONTACT_EMAIL, nextSteps, roles, wantToTalkTo } from "./contact";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ContactSection() {
-  const [role, setRole] = useState<Role>(roles[0]);
+  const uid = useId();
+  const [role, setRole] = useState(roles[0].value);
+  const [org, setOrg] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
-  const [done, setDone] = useState<Role | null>(null);
+  const [done, setDone] = useState(false);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!EMAIL_RE.test(email.trim())) {
-      setError("Please enter a valid email address.");
+      setError("Enter an email address like name@example.com");
       return;
     }
     setError("");
-    setDone(role);
+    if (CONTACT_EMAIL) {
+      const roleLabel = roles.find((r) => r.value === role)?.label ?? role;
+      const body = `Who: ${roleLabel}\nName or organisation: ${org}\nReply to: ${email}`;
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Farmore pilot")}&body=${encodeURIComponent(body)}`;
+    }
+    setDone(true);
   }
 
   return (
-    <Section id="contact" tone="sage" aria-labelledby="contact-heading">
-      <div className="grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
-        <div>
-          <Reveal>
-            <Eyebrow>Get involved</Eyebrow>
-          </Reveal>
-          <Reveal delay={0.05} className="mt-5">
-            <Heading id="contact-heading" size="xl" text="Bring Farmore to your farm." emphasis="your farm." />
-          </Reveal>
-          <Reveal delay={0.1} className="mt-6">
-            <p className="font-display text-2xl text-ink">
-              …or join as a <em className="italic font-normal text-primary-deep">kitchen.</em>
-            </p>
+    <Section id="contact" tone="dark" aria-labelledby="contact-heading">
+      <div className="relative">
+        <div className="grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
+          <div>
+            <Reveal>
+              <Image src="/brand/farmore-wordmark-mono-white.svg" alt="Farmore" width={200} height={85} className="h-auto w-[200px]" />
+            </Reveal>
+            <Reveal delay={0.05} className="mt-10">
+              <Kicker>What&rsquo;s next</Kicker>
+              <Heading id="contact-heading" size="h1" text="Join the Al Khor pilot" className="mt-3 max-w-[20ch]" />
+            </Reveal>
+
+            <Reveal delay={0.1} className="mt-8">
+              <Timeline items={nextSteps} label="What is next" />
+            </Reveal>
+
+            <Reveal delay={0.15} className="mt-10">
+              <h3 className="text-lg font-semibold leading-6 text-ink">Who we want to talk to</h3>
+              <ul className="mt-3 grid list-none gap-2 p-0 text-[15px] leading-6 text-ink-secondary">
+                {wantToTalkTo.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </Reveal>
+          </div>
+
+          <Reveal delay={0.1}>
+            <div className="rounded-xl border border-line bg-surface-100 p-6 md:p-8">
+              {done ? (
+                <div role="status" aria-live="polite">
+                  <p className="text-xl font-medium leading-7 text-ink">Thanks, we have your details</p>
+                  <p className="mt-2 text-[15px] leading-6 text-ink-secondary">
+                    {CONTACT_EMAIL ? "Your email app should open with a draft to send." : "This page does not send messages yet, so nothing has left your browser."}
+                  </p>
+                  <Button className="mt-5" onClick={() => setDone(false)}>
+                    Edit details
+                  </Button>
+                </div>
+              ) : (
+                <form onSubmit={onSubmit} noValidate className="grid gap-5">
+                  <div className="fm-field max-w-none">
+                    <label htmlFor={`${uid}-role`}>I am a</label>
+                    <select id={`${uid}-role`} className="fm-input" value={role} onChange={(e) => setRole(e.target.value)}>
+                      {roles.map((r) => (
+                        <option key={r.value} value={r.value}>
+                          {r.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="fm-field max-w-none">
+                    <label htmlFor={`${uid}-org`}>Name or organisation</label>
+                    <input id={`${uid}-org`} className="fm-input" autoComplete="organization" value={org} onChange={(e) => setOrg(e.target.value)} />
+                  </div>
+                  <div className="fm-field max-w-none">
+                    <label htmlFor={`${uid}-email`}>Email</label>
+                    <input
+                      id={`${uid}-email`}
+                      type="email"
+                      className="fm-input"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? `${uid}-err` : undefined}
+                    />
+                    {error ? (
+                      <p id={`${uid}-err`} role="alert" className="text-sm text-danger">
+                        {error}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div>
+                    <Button type="submit" variant="primary" size="lg" className="w-full sm:w-auto">
+                      Talk to us
+                    </Button>
+                  </div>
+                  {CONTACT_EMAIL ? null : <p className="fm-caption">Demo form: nothing is sent yet</p>}
+                </form>
+              )}
+            </div>
           </Reveal>
         </div>
 
-        <Reveal delay={0.1}>
-          <div className="rounded-lg border border-line bg-white/70 p-6 md:p-8">
-            {done ? null : (
-              <form onSubmit={onSubmit} noValidate className="space-y-6">
-                <fieldset>
-                  <legend className="mb-3 text-sm font-medium text-ink">I am…</legend>
-                  <div className="flex flex-wrap gap-2">
-                    {roles.map((r) => (
-                      <label key={r} className="cursor-pointer">
-                        <input
-                          type="radio"
-                          name="role"
-                          value={r}
-                          checked={role === r}
-                          onChange={() => setRole(r)}
-                          className="peer sr-only"
-                        />
-                        <span className="inline-flex h-11 items-center rounded-full border border-ink/40 px-4 text-sm text-ink transition-colors peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
-                          {r}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <div>
-                  <label htmlFor="contact-email" className="mb-2 block text-sm font-medium text-ink">
-                    Email address
-                  </label>
-                  <input
-                    id="contact-email"
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? "contact-error" : undefined}
-                    className="h-12 w-full rounded-md border border-ink/40 bg-white px-4 text-ink placeholder:text-ink-muted"
-                    placeholder="you@example.com"
-                  />
-                </div>
-                <Button type="submit" size="lg" className="w-full sm:w-auto">
-                  Get in touch
-                </Button>
-              </form>
-            )}
-            <div role="status" aria-live="polite">
-              {error ? (
-                <p id="contact-error" className="mt-4 text-sm font-medium text-alert">
-                  {error}
-                </p>
-              ) : null}
-              {done ? (
-                <div>
-                  <p className="font-display text-2xl text-ink">Thanks — we&rsquo;ll be in touch.</p>
-                  <p className="mt-2 text-ink-muted">Noted: {done}.</p>
-                </div>
-              ) : null}
-            </div>
-            <p className="mt-6 text-sm text-ink-muted">Demo form — nothing is sent.</p>
-          </div>
-        </Reveal>
+        <Image
+          src="/brand/farmore-field-stripes.svg"
+          alt=""
+          width={400}
+          height={160}
+          aria-hidden="true"
+          className="pointer-events-none mt-16 h-auto w-full max-w-[400px] md:ml-auto"
+        />
       </div>
     </Section>
   );

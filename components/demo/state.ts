@@ -1,393 +1,443 @@
+/**
+ * Harvest-day state machine. One reducer, one `tick` action that advances the
+ * simulated clock by a minute. Everything the UI shows is either stored here or
+ * derived by the pure selectors below, so a reset is just the initial state.
+ */
 import {
-  type AttentionItem,
-  type DemoAction,
-  type DemoTab,
-  type Match,
-  type MatchStatus,
-  type SensorStatus,
-  type YieldForecast,
+  AUCTION_PRICE_PER_KG,
+  DEMO_HUB,
+  HERO_CONTRACTED_KG,
   cropLabel,
-  establishmentById,
-  establishments,
+  demoBatchById,
+  demoBatches,
+  demoDestinationById,
+  demoDestinations,
+  demoGradeLabel,
   farmById,
-  heroFarm,
-  heroForecast,
-  heroForecastBefore,
-  initialAttention,
-  matches as seedMatches,
+  type DemoBatchSpec,
+  type DemoDestination,
+  type DemoGrade,
 } from "@/lib/mock-data";
+import {
+  ETHYLENE_ALERT_TICK,
+  NODES,
+  REPORT_EVERY,
+  TOTAL_TICKS,
+  clockAt,
+  fmt,
+  forecastAt,
+  inOutage,
+  readingAt,
+  readingFlag,
+  reportsAt,
+  type NodeReading,
+} from "./sim";
 
-export type ActivityItem = {
-  id: string;
-  text: string;
-  tone: "healthy" | "surplus" | "shortage" | "info";
-};
+/* ---------- types ---------- */
 
-export type Toast = { id: number; text: string; undoMatchId?: string };
+export type DemoPhase = "idle" | "running" | "paused" | "complete";
+export type Speed = 1 | 4;
+export type RouteStage = "accepted" | "in_transit" | "delivered";
+export type AlertKind = "ethylene" | "surplus" | "shortage";
+
+export type ReadingRow = { id: string; tick: number; nodeIndex: number; values: NodeReading };
+export type RaisedAlert = { id: string; kind: AlertKind; tick: number; done: boolean };
+export type BatchState = { id: string; arrivedTick: number; routedTo: string | null; routedTick: number; routedBy: "you" | "auto" | null };
+export type EventKind = "run" | "alert" | "batch" | "route" | "status" | "action" | "done";
+export type EventRow = { id: number; tick: number; kind: EventKind; text: string };
 
 export type DemoState = {
-  tab: DemoTab;
-  sensorStatus: SensorStatus;
-  /** index (minute) of the newest visible sensor reading */
-  sensorT: number;
-  forecast: YieldForecast;
-  surplusDetected: boolean;
-  matches: Match[];
-  /** matches parked with "Hold for next week" */
-  heldMatches: Match[];
-  heldKg: number;
-  declined: Match[];
-  rescuedKg: number;
-  attention: AttentionItem[];
-  activity: ActivityItem[];
-  toast: Toast | null;
-  playing: boolean;
-  /** current walkthrough step, -1 when none */
-  stepIndex: number;
-  seq: number;
+  phase: DemoPhase;
+  speed: Speed;
+  tick: number;
+  auto: boolean;
+  /** After the day ends: true once the summary is dismissed to browse the tabs. */
+  reviewing: boolean;
+  readings: ReadingRow[]; // newest first
+  alerts: RaisedAlert[]; // newest first
+  batches: BatchState[]; // newest first
+  events: EventRow[]; // newest first
+  nextEventId: number;
 };
 
-export type DemoReducerAction =
-  | DemoAction
-  | { type: "setSensorT"; t: number }
-  | { type: "tick" }
-  | { type: "runForecast" }
-  | { type: "decline"; matchId: string }
-  | { type: "undoDecline"; matchId: string }
-  | { type: "hold"; matchId: string }
-  | { type: "release"; matchId: string }
-  | { type: "split"; matchId: string }
+export const initialState: DemoState = {
+  phase: "idle",
+  speed: 1,
+  tick: 0,
+  auto: false,
+  reviewing: false,
+  readings: [],
+  alerts: [],
+  batches: [],
+  events: [],
+  nextEventId: 1,
+};
+
+/** Alerts raised by the simulation, in time order. */
+export const ALERT_SCRIPT: { id: string; kind: AlertKind; tick: number }[] = [
+  { id: "al-ethylene", kind: "ethylene", tick: ETHYLENE_ALERT_TICK },
+  { id: "al-surplus", kind: "surplus", tick: 64 },
+  { id: "al-shortage", kind: "shortage", tick: 90 },
+];
+
+export const SHORTAGE_DEST_ID = "dest-bayline";
+
+export type Action =
   | { type: "start" }
-  | { type: "stop" }
-  | { type: "setStep"; index: number }
-  | { type: "dismissToast" }
-  | { type: "reset" };
+  | { type: "pause" }
+  | { type: "resume" }
+  | { type: "reset" }
+  | { type: "speed"; speed: Speed }
+  | { type: "auto"; on: boolean }
+  | { type: "review"; on: boolean }
+  | { type: "tick" }
+  | { type: "route"; batchId: string; destId: string; by?: "you" | "auto" }
+  | { type: "unroute"; batchId: string }
+  | { type: "ackAlert"; alertId: string };
 
-/* ------------------------------------------------------------------ */
-/* Constants & helpers                                                 */
-/* ------------------------------------------------------------------ */
+/* ---------- selectors ---------- */
 
-export const SENSOR_WINDOW = 20;
-export const SENSOR_LAST_T = 59;
-const crop = cropLabel[heroFarm.crop].plural;
+/** Ticks a batch spends on the station before its grade is final: five measurements, three minutes each. */
+export const GRADING_TICKS = 15;
 
-export const STATUS_ORDER: MatchStatus[] = ["suggested", "accepted", "in_transit", "delivered"];
-
-export function isDonation(m: Match) {
-  return establishmentById(m.establishmentId).type === "food_bank";
+/** 0 to 4: the measurement in progress (weight, size, Brix, firmness, grade). 5: graded. */
+export function gradingStep(state: DemoState, b: BatchState): number {
+  return Math.min(5, Math.floor((state.tick - b.arrivedTick) / 3));
 }
 
-export function matchTitle(m: Match) {
-  const e = establishmentById(m.establishmentId);
-  return isDonation(m) ? `Donate surplus to ${e.name}` : `Send ${m.kg} kg to ${e.name}`;
+export function routeStage(b: BatchState, tick: number): RouteStage | null {
+  if (!b.routedTo) return null;
+  const d = tick - b.routedTick;
+  if (d < 6) return "accepted";
+  if (d < 24) return "in_transit";
+  return "delivered";
 }
 
-export function matchDetail(m: Match) {
-  const c = cropLabel[m.crop].plural;
-  return isDonation(m)
-    ? `${m.kg} kg of ${c} · ${m.distanceKm} km · donation, free of charge`
-    : `short on ${c}, ${m.distanceKm} km`;
+export const stageLabel: Record<RouteStage, string> = {
+  accepted: "Accepted",
+  in_transit: "In transit",
+  delivered: "Delivered",
+};
+
+export function routedKg(state: DemoState, destId: string): number {
+  return state.batches.reduce((s, b) => (b.routedTo === destId ? s + demoBatchById(b.id).kg : s), 0);
 }
 
-function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
-  const r = (d: number) => (d * Math.PI) / 180;
-  const h =
-    Math.sin(r(b.lat - a.lat) / 2) ** 2 +
-    Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
-  return Math.round(2 * 6371 * Math.asin(Math.sqrt(h)));
+export function remainingKg(state: DemoState, dest: DemoDestination): number {
+  if (dest.needKg === null) return Number.POSITIVE_INFINITY;
+  return Math.max(0, dest.needKg - routedKg(state, dest.id));
 }
 
-/** Another establishment short on this crop that has no match yet, or null. */
-export function splitCandidate(s: DemoState, m: Match) {
-  if (m.kg < 2) return null;
-  const used = new Set([...s.matches, ...s.heldMatches].map((x) => x.establishmentId));
-  const half = Math.floor(m.kg / 2);
-  const cands = establishments.filter(
-    (e) => !used.has(e.id) && e.shortages.some((x) => x.crop === m.crop),
+export function canRoute(state: DemoState, batchId: string, destId: string): { ok: boolean; reason?: string } {
+  const b = state.batches.find((x) => x.id === batchId);
+  const spec = demoBatchById(batchId);
+  const dest = demoDestinationById(destId);
+  if (!b) return { ok: false, reason: "This batch has not reached the station yet" };
+  if (b.routedTo) return { ok: false, reason: "This batch is already routed" };
+  if (gradingStep(state, b) < 5) return { ok: false, reason: "The station is still grading this batch" };
+  if (state.phase === "complete") return { ok: false, reason: "The day is complete: run it again to route more batches" };
+  if (!dest.accepts.includes(spec.grade)) return { ok: false, reason: `${dest.name} does not take ${demoGradeLabel[spec.grade]} grade` };
+  const left = remainingKg(state, dest);
+  if (left <= 0) return { ok: false, reason: `${dest.name} has no open need left` };
+  if (left < spec.kg) return { ok: false, reason: `${dest.name} has ${fmt(left)} kg open, this batch is ${fmt(spec.kg)} kg` };
+  return { ok: true };
+}
+
+export function bestMatch(state: DemoState, spec: DemoBatchSpec): string | null {
+  return spec.options.find((id) => canRoute(state, spec.id, id).ok) ?? null;
+}
+
+export function waitingBatches(state: DemoState): BatchState[] {
+  return state.batches.filter((b) => !b.routedTo);
+}
+
+/** The batch that would clear the buyer's shortage, if one is waiting. */
+export function shortageFix(state: DemoState): { batchId: string; destId: string } | null {
+  const dest = demoDestinationById(SHORTAGE_DEST_ID);
+  const candidates = waitingBatches(state)
+    .map((b) => demoBatchById(b.id))
+    .filter((spec) => spec.options.includes(dest.id) && canRoute(state, spec.id, dest.id).ok);
+  if (candidates.length === 0) return null;
+  const best = candidates.sort((a, b) => b.kg - a.kg)[0];
+  return { batchId: best.id, destId: dest.id };
+}
+
+export function openAlerts(state: DemoState): RaisedAlert[] {
+  return state.alerts.filter((a) => {
+    if (a.done) return false;
+    if (a.kind === "shortage") return remainingKg(state, demoDestinationById(SHORTAGE_DEST_ID)) > 0;
+    return true;
+  });
+}
+
+export type NodeStatus = {
+  index: number;
+  state: "idle" | "ok" | "warning";
+  label: string;
+  note: string | null;
+  values: NodeReading | null;
+  lastTick: number | null;
+};
+
+export function nodeStatus(state: DemoState, index: number): NodeStatus {
+  const last = state.readings.find((r) => r.nodeIndex === index);
+  if (!last) return { index, state: "idle", label: "Not reporting yet", note: null, values: null, lastTick: null };
+  const gap = state.tick - last.tick;
+  const stale = gap > REPORT_EVERY + 4 || inOutage(index, state.tick);
+  if (stale) {
+    return { index, state: "warning", label: "No report", note: `Last reading ${gap} min ago, check the node`, values: last.values, lastTick: last.tick };
+  }
+  const flag = readingFlag(last.values);
+  return { index, state: "ok", label: "Sensor OK", note: flag, values: last.values, lastTick: last.tick };
+}
+
+export type Totals = {
+  gradedKg: number;
+  gradedByGrade: Record<DemoGrade, number>;
+  routedKg: number;
+  keptKg: number;
+  compostKg: number;
+  waitingKg: number;
+  waitingCount: number;
+  earnedQar: number;
+  auctionQar: number;
+  buyersServed: number;
+  buyersWithNeed: number;
+  routedCount: number;
+};
+
+export function totals(state: DemoState): Totals {
+  const gradedByGrade: Record<DemoGrade, number> = { fresh: 0, process: 0, compost: 0 };
+  let gradedKg = 0;
+  let routed = 0;
+  let kept = 0;
+  let compost = 0;
+  let waitingKg = 0;
+  let waitingCount = 0;
+  let earned = 0;
+  let auction = 0;
+  let routedCount = 0;
+  const served = new Set<string>();
+  for (const b of state.batches) {
+    const spec = demoBatchById(b.id);
+    gradedKg += spec.kg;
+    gradedByGrade[spec.grade] += spec.kg;
+    if (!b.routedTo) {
+      waitingKg += spec.kg;
+      waitingCount += 1;
+      continue;
+    }
+    const dest = demoDestinationById(b.routedTo);
+    routed += spec.kg;
+    routedCount += 1;
+    if (dest.kind === "compost") {
+      compost += spec.kg;
+      continue;
+    }
+    kept += spec.kg;
+    served.add(dest.id);
+    if (dest.pricePerKg > 0) {
+      earned += spec.kg * dest.pricePerKg;
+      auction += spec.kg * AUCTION_PRICE_PER_KG[spec.crop];
+    }
+  }
+  return {
+    gradedKg,
+    gradedByGrade,
+    routedKg: routed,
+    keptKg: kept,
+    compostKg: compost,
+    waitingKg,
+    waitingCount,
+    earnedQar: earned,
+    auctionQar: auction,
+    buyersServed: served.size,
+    buyersWithNeed: demoDestinations.filter((d) => d.kind !== "compost").length,
+    routedCount,
+  };
+}
+
+export function summaryText(state: DemoState): string {
+  const t = totals(state);
+  const g = t.gradedByGrade;
+  const parts: string[] = [];
+  parts.push(
+    `Station 02 graded ${state.batches.length} batches, ${fmt(t.gradedKg)} kg: ${fmt(g.fresh)} kg Fresh, ${fmt(g.process)} kg Processing, ${fmt(g.compost)} kg Compost.`,
   );
-  return cands.find((e) => e.shortages.some((x) => x.crop === m.crop && x.kgNeeded >= half)) ?? cands[0] ?? null;
+  if (t.routedCount === 0) {
+    parts.push("No batch was routed, so nothing reached a buyer.");
+  } else {
+    const gain = t.earnedQar - t.auctionQar;
+    parts.push(
+      `${fmt(t.routedKg)} kg was routed in ${t.routedCount} ${t.routedCount === 1 ? "batch" : "batches"} to ${t.buyersServed} ${t.buyersServed === 1 ? "buyer" : "buyers"}, and ${fmt(t.keptKg)} kg was kept from loss.`,
+    );
+    if (t.earnedQar > 0) {
+      parts.push(
+        `Farms earn an estimated QAR ${fmt(t.earnedQar)}${gain > 0 ? `, QAR ${fmt(gain)} more than the same kg at auction price` : ""}.`,
+      );
+    }
+    if (t.compostKg > 0) parts.push(`${fmt(t.compostKg)} kg goes to compost.`);
+  }
+  if (t.waitingCount > 0) {
+    parts.push(`${t.waitingCount} ${t.waitingCount === 1 ? "batch" : "batches"} (${fmt(t.waitingKg)} kg) ${t.waitingCount === 1 ? "is" : "are"} still waiting for a decision.`);
+  }
+  return parts.join(" ");
 }
 
-export function surplusBreakdown(s: DemoState) {
-  const total = s.surplusDetected ? s.forecast.surplusKg : 0;
-  const committed = s.matches
-    .filter((m) => m.status !== "suggested")
-    .reduce((sum, m) => sum + m.kg, 0);
-  const open = Math.max(0, total - committed - s.heldKg);
-  return { total, committed, held: s.heldKg, open };
-}
-
-function surplusAttention(kg: number): AttentionItem {
-  return {
-    id: "att-surplus",
-    tone: "surplus",
-    title: `${kg} kg of ${crop} surplus detected`,
-    detail: "Predicted harvest is higher than your existing orders.",
+export function csvText(state: DemoState): string {
+  const head = [
+    "batch_id", "arrived", "farm", "crop", "kg", "grade", "brix_deg", "firmness_n", "size_mm",
+    "routed_to", "routed_by", "status", "est_price_qar_per_kg", "est_qar",
+  ];
+  const q = (v: string | number) => {
+    const s = String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
+  const rows = [...state.batches].reverse().map((b) => {
+    const spec = demoBatchById(b.id);
+    const dest = b.routedTo ? demoDestinationById(b.routedTo) : null;
+    const stage = routeStage(b, state.tick);
+    return [
+      spec.id, clockAt(b.arrivedTick), farmById(spec.farmId).name, spec.crop, spec.kg, spec.grade,
+      spec.brix, spec.firmnessN, spec.sizeMm,
+      dest?.name ?? "", b.routedBy ?? "", stage ?? "waiting",
+      dest ? dest.pricePerKg.toFixed(2) : "", dest ? (dest.pricePerKg * spec.kg).toFixed(2) : "",
+    ].map(q).join(",");
+  });
+  return [head.join(","), ...rows].join("\n");
 }
 
-function shortageAttention(ms: Match[]): AttentionItem {
-  const names = ms.map((m) => establishmentById(m.establishmentId).name);
-  return {
-    id: "att-shortage",
-    tone: "shortage",
-    title: `${ms.length} kitchens short on ${crop} nearby`,
-    detail: names.join(", "),
-  };
+/* ---------- reducer helpers ---------- */
+
+function log(s: DemoState, tick: number, kind: EventKind, text: string): DemoState {
+  return { ...s, events: [{ id: s.nextEventId, tick, kind, text }, ...s.events], nextEventId: s.nextEventId + 1 };
 }
 
-function addAttention(list: AttentionItem[], item: AttentionItem) {
-  return list.some((a) => a.id === item.id) ? list : [item, ...list];
-}
-
-function note(
-  s: DemoState,
-  text: string,
-  tone: ActivityItem["tone"],
-  toast?: string | { text: string; undoMatchId?: string },
-): Pick<DemoState, "seq" | "activity" | "toast"> {
-  const seq = s.seq + 1;
-  return {
-    seq,
-    activity: [{ id: `act-${seq}`, text, tone }, ...s.activity].slice(0, 12),
-    toast: toast === undefined ? s.toast : { id: seq, ...(typeof toast === "string" ? { text: toast } : toast) },
-  };
-}
-
-const updateMatch = (list: Match[], id: string, fn: (m: Match) => Match) =>
-  list.map((m) => (m.id === id ? fn(m) : m));
-
-/* ------------------------------------------------------------------ */
-/* Initial state                                                       */
-/* ------------------------------------------------------------------ */
-
-const base: DemoState = {
-  tab: "overview",
-  sensorStatus: "online",
-  sensorT: SENSOR_LAST_T,
-  forecast: heroForecast,
-  surplusDetected: false,
-  matches: [],
-  heldMatches: [],
-  heldKg: 0,
-  declined: [],
-  rescuedKg: 0,
-  attention: initialAttention,
-  activity: [],
-  toast: null,
-  playing: false,
-  stepIndex: -1,
-  seq: 0,
-};
-
-function withForecast(s: DemoState): DemoState {
-  const ms = seedMatches.map((m) => ({ ...m }));
-  return {
+function applyRoute(s: DemoState, batchId: string, destId: string, by: "you" | "auto"): DemoState {
+  if (!canRoute(s, batchId, destId).ok) return s;
+  const spec = demoBatchById(batchId);
+  const dest = demoDestinationById(destId);
+  const next = {
     ...s,
-    forecast: heroForecast,
-    sensorStatus: "online",
-    surplusDetected: true,
-    matches: ms,
-    attention: addAttention(addAttention(s.attention, shortageAttention(ms)), surplusAttention(heroForecast.surplusKg)),
+    batches: s.batches.map((b) => (b.id === batchId ? { ...b, routedTo: destId, routedTick: s.tick, routedBy: by } : b)),
   };
+  const verb = by === "auto" ? "Auto-routed" : "Routed";
+  return log(next, s.tick, "route", `${verb} ${fmt(spec.kg)} kg ${cropLabel[spec.crop].plural} (${spec.id}) to ${dest.name}`);
 }
 
-/**
- * Decision: a first-time visitor lands on the AFTER-forecast state (forecast
- * done, surplus detected, 3 suggested matches) so every tab is meaningful.
- * "Play walkthrough" first rewinds to BEFORE_STATE and then replays the story.
- */
-export const initialState: DemoState = withForecast(base);
+function autoRouteWaiting(s: DemoState): DemoState {
+  let next = s;
+  for (const b of [...s.batches].reverse()) {
+    if (b.routedTo) continue;
+    const dest = bestMatch(next, demoBatchById(b.id));
+    if (dest) next = applyRoute(next, b.id, dest, "auto");
+  }
+  return next;
+}
 
-const BEFORE_STATE: DemoState = {
-  ...base,
-  sensorStatus: "offline",
-  sensorT: SENSOR_WINDOW - 1,
-  forecast: heroForecastBefore,
-};
+function advance(s: DemoState): DemoState {
+  const t = s.tick + 1;
+  let next: DemoState = { ...s, tick: t };
 
-/* ------------------------------------------------------------------ */
-/* Reducer                                                             */
-/* ------------------------------------------------------------------ */
+  // readings
+  const fresh: ReadingRow[] = [];
+  NODES.forEach((_, i) => {
+    if (reportsAt(i, t)) fresh.push({ id: `${t}-${i}`, tick: t, nodeIndex: i, values: readingAt(i, t) });
+  });
+  if (fresh.length) next = { ...next, readings: [...fresh.reverse(), ...next.readings] };
 
-export function reducer(s: DemoState, a: DemoReducerAction): DemoState {
-  switch (a.type) {
+  // alerts
+  for (const a of ALERT_SCRIPT) {
+    if (a.tick !== t) continue;
+    next = { ...next, alerts: [{ id: a.id, kind: a.kind, tick: t, done: false }, ...next.alerts] };
+    const text =
+      a.kind === "ethylene"
+        ? "Alert: ethylene rising in row 4 at Oasis Row Farm"
+        : a.kind === "surplus"
+          ? `Alert: predicted surplus ${fmt(Math.round(forecastAt(t).mean / 10) * 10 - HERO_CONTRACTED_KG)} kg tomatoes vs contracts`
+          : "Alert: Bayline Hotel short 80 kg tomatoes for Thursday";
+    next = log(next, t, "alert", text);
+  }
+
+  // batches reach the station
+  for (const spec of demoBatches) {
+    if (spec.arriveTick !== t) continue;
+    next = { ...next, batches: [{ id: spec.id, arrivedTick: t, routedTo: null, routedTick: 0, routedBy: null }, ...next.batches] };
+    next = log(next, t, "batch", `Batch ${spec.id} reached ${DEMO_HUB.station}: ${fmt(spec.kg)} kg ${cropLabel[spec.crop].plural} from ${farmById(spec.farmId).name}`);
+  }
+  for (const spec of demoBatches) {
+    if (spec.arriveTick + GRADING_TICKS !== t) continue;
+    next = log(next, t, "batch", `Batch ${spec.id} graded ${demoGradeLabel[spec.grade]}`);
+  }
+
+  // delivery progress
+  for (const b of next.batches) {
+    if (!b.routedTo) continue;
+    const before = routeStage(b, t - 1);
+    const after = routeStage(b, t);
+    if (before !== after && after && after !== "accepted") {
+      const dest = demoDestinationById(b.routedTo);
+      next = log(next, t, "status", `${b.id} ${after === "in_transit" ? "in transit to" : "delivered to"} ${dest.name}`);
+    }
+  }
+
+  if (next.auto) next = autoRouteWaiting(next);
+
+  if (t >= TOTAL_TICKS) {
+    next = { ...next, phase: "complete" };
+    next = log(next, t, "done", "Harvest day complete");
+  }
+  return next;
+}
+
+export function reducer(state: DemoState, action: Action): DemoState {
+  switch (action.type) {
+    case "start": {
+      if (state.phase === "running" || state.phase === "paused") return state;
+      const fresh: DemoState = { ...initialState, speed: state.speed, auto: state.auto, phase: "running" };
+      return log(fresh, 0, "run", "Harvest day started at the Al Khor hub");
+    }
+    case "pause":
+      return state.phase === "running" ? { ...state, phase: "paused" } : state;
+    case "resume":
+      return state.phase === "paused" ? { ...state, phase: "running" } : state;
     case "reset":
-      return initialState;
-    case "start":
-      return { ...BEFORE_STATE, playing: true, stepIndex: -1 };
-    case "stop":
-      return { ...s, playing: false, stepIndex: -1 };
-    case "setStep":
-      return { ...s, stepIndex: a.index };
-    case "dismissToast":
-      return s.toast ? { ...s, toast: null } : s;
-    case "selectTab":
-      return { ...s, tab: a.tab };
-    case "setSensorStatus":
-      return {
-        ...s,
-        sensorStatus: a.status,
-        ...(a.status === "syncing" ? note(s, `Sensor ${heroFarm.sensorId} is syncing`, "info") : {}),
-      };
-    case "streamReadings":
-      return {
-        ...s,
-        sensorStatus: "online",
-        sensorT: Math.max(s.sensorT, SENSOR_WINDOW - 1),
-        ...note(s, `Sensor ${heroFarm.sensorId} streaming live readings`, "healthy"),
-      };
-    case "setSensorT":
-      return { ...s, sensorT: Math.min(SENSOR_LAST_T, Math.max(SENSOR_WINDOW - 1, a.t)) };
+      return { ...initialState, speed: state.speed, auto: state.auto };
+    case "speed":
+      return { ...state, speed: action.speed };
+    case "auto": {
+      let next: DemoState = { ...state, auto: action.on };
+      if (action.on && (next.phase === "running" || next.phase === "paused")) next = autoRouteWaiting(next);
+      return next;
+    }
+    case "review":
+      return { ...state, reviewing: action.on };
     case "tick":
-      return { ...s, sensorT: s.sensorT >= SENSOR_LAST_T ? SENSOR_WINDOW - 1 : s.sensorT + 1 };
-    case "updateForecast":
-      return {
-        ...s,
-        forecast: a.forecast,
-        ...note(
-          s,
-          `Forecast updated: ${a.forecast.predictedKg.toLocaleString("en-US")} kg at ${Math.round(a.forecast.confidence * 100)}% confidence`,
-          "info",
-        ),
+      return state.phase === "running" ? advance(state) : state;
+    case "route":
+      return applyRoute(state, action.batchId, action.destId, action.by ?? "you");
+    case "unroute": {
+      const b = state.batches.find((x) => x.id === action.batchId);
+      if (!b || !b.routedTo || routeStage(b, state.tick) !== "accepted" || state.phase === "complete") return state;
+      const dest = demoDestinationById(b.routedTo);
+      const next = {
+        ...state,
+        batches: state.batches.map((x) => (x.id === b.id ? { ...x, routedTo: null, routedTick: 0, routedBy: null } : x)),
       };
-    case "surplusDetected":
-      return {
-        ...s,
-        surplusDetected: true,
-        attention: addAttention(s.attention, surplusAttention(a.kg)),
-        ...note(s, `Surplus detected: ${a.kg} kg of ${crop}`, "surplus"),
-      };
-    case "runForecast": {
-      const next = withForecast(s);
-      return {
-        ...next,
-        ...note(next, `Forecast re-run: ${heroForecast.surplusKg} kg surplus, 3 matches suggested`, "info", "Forecast complete. 3 matches suggested."),
-      };
+      return log(next, state.tick, "route", `Undid route of ${b.id} to ${dest.name}, batch is waiting again`);
     }
-    case "suggestMatches": {
-      const add = seedMatches
-        .filter((m) => a.matchIds.includes(m.id) && ![...s.matches, ...s.heldMatches].some((x) => x.id === m.id))
-        .map((m) => ({ ...m, status: "suggested" as const }));
-      if (add.length === 0) return s;
-      const all = [...s.matches, ...add];
-      return {
-        ...s,
-        matches: all,
-        attention: addAttention(s.attention, shortageAttention(all)),
-        ...note(s, `${add.length} matches suggested`, "shortage"),
-      };
-    }
-    case "acceptMatch": {
-      const m = s.matches.find((x) => x.id === a.matchId);
-      if (!m || m.status !== "suggested") return s;
-      const e = establishmentById(m.establishmentId);
-      const text = isDonation(m)
-        ? `Donation accepted: ${m.kg} kg to ${e.name}`
-        : `Accepted: ${m.kg} kg to ${e.name}`;
-      return {
-        ...s,
-        matches: updateMatch(s.matches, m.id, (x) => ({ ...x, status: "accepted" })),
-        ...note(s, text, "surplus", text),
-      };
-    }
-    case "advanceMatch": {
-      const m = s.matches.find((x) => x.id === a.matchId);
-      if (!m) return s;
-      if (STATUS_ORDER.indexOf(a.status) !== STATUS_ORDER.indexOf(m.status) + 1) return s;
-      const e = establishmentById(m.establishmentId);
-      const matchesNext = updateMatch(s.matches, m.id, (x) => ({ ...x, status: a.status }));
-      if (a.status === "delivered") {
-        const text = `Delivered: ${m.kg} kg to ${e.name}`;
-        return {
-          ...s,
-          matches: matchesNext,
-          rescuedKg: s.rescuedKg + m.kg,
-          attention: addAttention(s.attention, {
-            id: `att-delivered-${m.id}`,
-            tone: "healthy",
-            title: `${m.kg} kg delivered to ${e.name}`,
-            detail: "Rescued instead of wasted.",
-          }),
-          ...note(s, text, "healthy", `${text}. Food rescued.`),
-        };
+    case "ackAlert": {
+      const a = state.alerts.find((x) => x.id === action.alertId);
+      if (!a || a.done) return state;
+      const next = { ...state, alerts: state.alerts.map((x) => (x.id === a.id ? { ...x, done: true } : x)) };
+      if (a.kind === "ethylene") return log(next, state.tick, "action", "Row 4 harvest at Oasis Row Farm brought forward 2 days");
+      if (a.kind === "surplus") {
+        const buyers = demoDestinations.filter((d) => d.crop === "tomato").length;
+        return log(next, state.tick, "action", `Offered ${fmt(Math.round(forecastAt(state.tick).mean / 10) * 10 - HERO_CONTRACTED_KG)} kg tomatoes to ${buyers} buyers`);
       }
-      const text = `In transit: ${m.kg} kg to ${e.name}`;
-      return { ...s, matches: matchesNext, ...note(s, text, "info", text) };
-    }
-    case "decline": {
-      const m = s.matches.find((x) => x.id === a.matchId);
-      if (!m || m.status !== "suggested") return s;
-      const e = establishmentById(m.establishmentId);
-      return {
-        ...s,
-        matches: s.matches.filter((x) => x.id !== m.id),
-        declined: [...s.declined, m],
-        ...note(s, `Declined: ${m.kg} kg to ${e.name}`, "shortage", {
-          text: `Declined ${e.name}.`,
-          undoMatchId: m.id,
-        }),
-      };
-    }
-    case "undoDecline": {
-      const m = s.declined.find((x) => x.id === a.matchId);
-      if (!m) return s;
-      return {
-        ...s,
-        declined: s.declined.filter((x) => x.id !== m.id),
-        matches: [...s.matches, m],
-        ...note(s, `Restored suggestion: ${establishmentById(m.establishmentId).name}`, "info", "Suggestion restored."),
-      };
-    }
-    case "hold": {
-      const m = s.matches.find((x) => x.id === a.matchId);
-      if (!m || m.status !== "suggested") return s;
-      return {
-        ...s,
-        matches: s.matches.filter((x) => x.id !== m.id),
-        heldMatches: [...s.heldMatches, m],
-        heldKg: s.heldKg + m.kg,
-        ...note(s, `Holding ${m.kg} kg for next week`, "surplus", `${m.kg} kg held for next week.`),
-      };
-    }
-    case "release": {
-      const m = s.heldMatches.find((x) => x.id === a.matchId);
-      if (!m) return s;
-      return {
-        ...s,
-        heldMatches: s.heldMatches.filter((x) => x.id !== m.id),
-        heldKg: s.heldKg - m.kg,
-        matches: [...s.matches, m],
-        ...note(s, `Released ${m.kg} kg back to the market`, "info", `${m.kg} kg released.`),
-      };
-    }
-    case "split": {
-      const m = s.matches.find((x) => x.id === a.matchId);
-      if (!m || m.status !== "suggested") return s;
-      const pick = splitCandidate(s, m);
-      if (!pick) return s;
-      const half = Math.floor(m.kg / 2);
-      const need = pick.shortages.find((x) => x.crop === m.crop)?.kgNeeded ?? half;
-      const kg2 = Math.min(half, need);
-      const farm = farmById(m.farmId);
-      const second: Match = {
-        id: `match-split-${pick.id}`,
-        farmId: m.farmId,
-        establishmentId: pick.id,
-        crop: m.crop,
-        kg: kg2,
-        distanceKm: haversineKm(farm, pick),
-        status: "suggested",
-      };
-      const first = { ...m, kg: m.kg - kg2 };
-      const e = establishmentById(m.establishmentId);
-      return {
-        ...s,
-        matches: [...s.matches.map((x) => (x.id === m.id ? first : x)), second],
-        ...note(s, `Split ${m.kg} kg: ${first.kg} to ${e.name}, ${kg2} to ${pick.name}`, "surplus", `Split between ${e.name} and ${pick.name}.`),
-      };
+      return next;
     }
     default:
-      return s;
+      return state;
   }
 }

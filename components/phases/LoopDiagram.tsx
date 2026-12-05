@@ -1,19 +1,19 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { colors, semantic } from "@/lib/tokens";
 import { useMotionPaused } from "@/components/shell";
+import { motion as tokens } from "@/lib/tokens";
 
-const C = 130;
-const R = 88;
-const NODE_R = 27;
-const TRIM = 33; // degrees trimmed at each end of an arc so arrows clear the nodes
+const C = 150;
+const R = 92;
+const NODE_R = 36;
+const TRIM = 26; // degrees trimmed at each end of an arc so arrows clear the nodes
 
 const nodes = [
-  { label: "Farm", angle: -90, fill: semantic.flow, text: colors.white, stroke: "none" },
-  { label: "Kitchen", angle: 0, fill: "url(#phases-kitchen-grad)", text: colors.ink, stroke: "none" },
-  { label: "Waste", angle: 90, fill: colors.inkMuted, text: colors.white, stroke: "none" },
-  { label: "Compost", angle: 180, fill: colors.sandDeep, text: colors.ink, stroke: colors.inkMuted },
+  { label: ["Farm"], angle: -90 },
+  { label: ["Buyer"], angle: 0 },
+  { label: ["Organic", "waste"], angle: 90 },
+  { label: ["Compost"], angle: 180 },
 ] as const;
 
 const pt = (deg: number) => {
@@ -21,67 +21,68 @@ const pt = (deg: number) => {
   return { x: C + R * Math.cos(r), y: C + R * Math.sin(r) };
 };
 
-const arcs = nodes.map((n, i) => {
-  const a0 = n.angle + TRIM;
-  const a1 = n.angle + 90 - TRIM;
-  const s = pt(a0);
-  const e = pt(a1);
-  void i;
+const arcs = nodes.map((n) => {
+  const s = pt(n.angle + TRIM);
+  const e = pt(n.angle + 90 - TRIM);
   return `M${s.x.toFixed(1)} ${s.y.toFixed(1)} A${R} ${R} 0 0 1 ${e.x.toFixed(1)} ${e.y.toFixed(1)}`;
 });
 
-export function LoopDiagram() {
+/** Farm to buyer to organic waste to compost and back to the farm. Neutral nodes, one green route. */
+export function LoopDiagram({ className = "" }: { className?: string }) {
   const paused = useMotionPaused();
   return (
-    <div>
-      <svg
-        viewBox="0 0 260 260"
-        role="img"
-        aria-label="Circular diagram of the full cycle: food grown on the farm goes to the kitchen, the kitchen's organic waste becomes compost, and compost returns to the farm."
-        className="mx-auto h-auto w-full max-w-[280px]"
-      >
-        <defs>
-          <linearGradient id="phases-kitchen-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={semantic.shortage} />
-            <stop offset="1" stopColor={semantic.flow} />
-          </linearGradient>
-          <marker id="phases-loop-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0 0 L8 4 L0 8 Z" fill={semantic.flow} />
-          </marker>
-        </defs>
-        {arcs.map((d, i) => (
-          <path key={i} d={d} fill="none" stroke={semantic.flow} strokeWidth={2} markerEnd="url(#phases-loop-arrow)" />
-        ))}
-        {nodes.map((n) => {
-          const p = pt(n.angle);
-          return (
-            <g key={n.label}>
-              <circle cx={p.x} cy={p.y} r={NODE_R} fill={n.fill} stroke={n.stroke} strokeWidth={1.5} />
-              <text x={p.x} y={p.y + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill={n.text}>
-                {n.label}
-              </text>
-            </g>
-          );
-        })}
-        {paused ? (
-          <circle cx={C} cy={C - R} r={4.5} fill={semantic.surplus} opacity={0} />
+    <svg
+      viewBox="0 0 300 300"
+      role="img"
+      aria-label="Circular diagram: the farm sells to a buyer, the buyer's organic waste becomes compost, and the compost returns to the farm."
+      className={className}
+      data-testid="loop-diagram"
+    >
+      <defs>
+        <marker id="loop-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L8 4 L0 8 Z" fill="var(--sprout-green)" />
+        </marker>
+      </defs>
+      {arcs.map((d, i) =>
+        paused ? (
+          <path key={i} d={d} fill="none" stroke="var(--sprout-green)" strokeWidth={2} markerEnd="url(#loop-arrow)" />
         ) : (
-          <motion.g
-            animate={{ rotate: 360 }}
-            transition={{ duration: 16, ease: "linear", repeat: Infinity }}
-            style={{ transformOrigin: `${C}px ${C}px`, transformBox: "view-box" }}
-          >
-            <circle cx={C} cy={C} r={R} fill="none" />
-            <circle cx={C + R * Math.cos(Math.PI / 4)} cy={C - R * Math.sin(Math.PI / 4)} r={4.5} fill={semantic.surplus} />
-          </motion.g>
-        )}
-      </svg>
-      <ol className="sr-only">
-        <li>Farm: grows food for kitchens.</li>
-        <li>Kitchen: uses the food.</li>
-        <li>Waste: the kitchen&apos;s organic waste is collected.</li>
-        <li>Compost: returned to the farm.</li>
-      </ol>
-    </div>
+          <motion.path
+            key={i}
+            d={d}
+            fill="none"
+            stroke="var(--sprout-green)"
+            strokeWidth={2}
+            markerEnd="url(#loop-arrow)"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 0.4, ease: tokens.ease, delay: 0.1 + i * 0.1 }}
+          />
+        ),
+      )}
+      {nodes.map((n, i) => {
+        const p = pt(n.angle);
+        const key = i === 0;
+        return (
+          <g key={n.label.join(" ")}>
+            <circle
+              cx={p.x}
+              cy={p.y}
+              r={NODE_R}
+              fill={key ? "var(--brand-tint)" : "var(--surface-100)"}
+              stroke={key ? "var(--brand-text)" : "var(--line-strong)"}
+              strokeWidth={1.5}
+            />
+            <text textAnchor="middle" fontSize={13} fontWeight={500} className="fill-ink">
+              {n.label.map((line, li) => (
+                <tspan key={line} x={p.x} y={p.y + 4.5 + (li - (n.label.length - 1) / 2) * 15}>
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
   );
 }

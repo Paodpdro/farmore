@@ -1,47 +1,63 @@
 @import "tailwindcss";
+@import "./styles/farmore-tokens.css";
+@import "./styles/farmore-components.css";
 
 /*
- * Theme tokens — mirror of lib/tokens.ts (keep in sync; tokens.ts is the source of truth).
- * Usage: bg-bg, text-ink, bg-primary, text-accent, border-line, bg-sand, …
+ * Farmore design system (../design system/Farmore). tokens.css is copied as-is;
+ * components.css is the system's bundle.css without its font import and body rule.
+ * Tailwind utilities below map onto the same CSS variables, so `bg-surface-100`,
+ * `text-ink-secondary`, `border-line`, `text-brand-text` follow the light/dark theme.
  */
-@theme {
-  --color-bg: #f6f4ec;
-  --color-bg-deep: #eeeadc;
-  --color-ink: #12261c;
-  --color-ink-muted: #4a5a50;
-  --color-line: #d8d3c2;
-  --color-primary: #2f6b3f;
-  --color-primary-deep: #1f4a2b;
-  --color-primary-soft: #dce8d5;
-  --color-accent: #e0a33a;
-  --color-accent-soft: #f6e6c4;
-  --color-alert: #c4573a;
-  --color-alert-soft: #f3dcd3;
-  --color-sand: #e9dfc7;
-  --color-sand-deep: #d9cba6;
-  --color-sea: #cfe0dc;
-  --color-on-ink: #f6f4ec;
-  --color-on-ink-muted: #b9c4bc;
 
-  /* semantic aliases */
-  --color-surplus: #e0a33a;
-  --color-shortage: #c4573a;
-  --color-flow: #2f6b3f;
-
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 22px;
+/* next/font provides the families; point the system's font tokens at them. */
+:root {
+  --font-sans: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
 }
 
 @theme inline {
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --color-surface-0: var(--surface-0);
+  --color-surface-100: var(--surface-100);
+  --color-surface-200: var(--surface-200);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-brand-text: var(--brand-text);
+  --color-brand-tint: var(--brand-tint);
+  --color-focus: var(--focus);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-grade-fresh: var(--grade-fresh);
+  --color-grade-process: var(--grade-process);
+  --color-grade-compost: var(--grade-compost);
+
+  --color-field-green: #035b07;
+  --color-leaf-green: #3f8a06;
+  --color-sprout-green: #4fa103;
+  --color-lime: #91d600;
+  --color-soil: #060a05;
+  --color-chalk: #ffffff;
+
+  --font-sans: var(--font-figtree), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  --ease-fm: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 72px;
+  scroll-padding-top: 64px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -51,21 +67,22 @@ html {
 }
 
 body {
-  background: var(--color-bg);
-  color: var(--color-ink);
+  margin: 0;
+  background: var(--surface-0);
+  color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--color-primary-soft);
-  color: var(--color-ink);
+  background: var(--brand-tint);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
-}
-
-.bg-ink :focus-visible {
-  outline-color: var(--color-accent);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }

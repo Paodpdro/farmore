@@ -13,7 +13,7 @@ export function PauseMotionToggle({ className = "" }: { className?: string }) {
       disabled={reduced}
       title={reduced ? "Reduced motion is on in your system settings" : undefined}
       onClick={toggle}
-      className={`inline-flex h-9 items-center gap-2 rounded-full border border-line bg-white/60 px-3 text-xs font-medium text-ink transition-colors hover:bg-white focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-70 aria-pressed:border-primary/40 aria-pressed:bg-primary-soft ${className}`}
+      className={`fm-btn fm-btn-ghost fm-btn-sm aria-pressed:bg-brand-tint aria-pressed:text-brand-text ${className}`}
     >
       <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="currentColor">
         {paused ? (

@@ -1,41 +1,33 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
+import { Figtree, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { MotionProvider, Nav, SkipLink } from "@/components/shell";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["opsz", "SOFT"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
-const inter = Inter({
-  variable: "--font-inter",
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
   subsets: ["latin"],
-  display: "swap",
-});
-
-const jetbrains = JetBrains_Mono({
-  variable: "--font-jetbrains",
-  subsets: ["latin"],
+  weight: ["400", "500"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Farmore — Grow what Qatar needs",
+  title: "Farmore: grow the same, earn more",
   description:
-    "Farmore uses in-field sensors to predict crop yield on Qatari farms, then matches surplus to kitchens and food banks that are running short.",
+    "Farmore measures what each batch of Qatari produce is good for, and routes the surplus to the hotel kitchen, caterer or processor that needs it.",
+  icons: { icon: "/brand/farmore-app-icon.svg" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${fraunces.variable} ${inter.variable} ${jetbrains.variable} antialiased`}
-    >
-      <body className="min-h-full bg-bg text-ink">
+    <html lang="en" data-theme="light" className={`${figtree.variable} ${plexMono.variable}`}>
+      <body className="min-h-full">
         <MotionProvider>
           <SkipLink />
           <Nav />

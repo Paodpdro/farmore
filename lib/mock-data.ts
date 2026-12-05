@@ -237,7 +237,7 @@ export const heroForecastCurve: ForecastPoint[] = Array.from({ length: 22 }, (_,
 
 export const SURPLUS_START_DAY = heroForecastCurve.find((d) => d.predictedKg - d.committedKg > 40)?.day ?? 9;
 
-/** Forecast as it looked before the latest sensor update (used by demoScript step "forecast updates"). */
+/** Forecast as it looked before the latest sensor update. */
 export const heroForecastBefore: YieldForecast = {
   farmId: "farm-oasis-row",
   crop: "tomato",
@@ -248,61 +248,103 @@ export const heroForecastBefore: YieldForecast = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Dashboard demo — initial state & scripted walkthrough               */
+/* Live demo: a harvest day at the Al Khor hub (all sample data)       */
 /* ------------------------------------------------------------------ */
 
-export type DemoTab = "overview" | "sensors" | "forecast" | "marketplace";
-export type SensorStatus = "online" | "syncing" | "offline";
+/** Same strings as the shell's Grade type, kept here so lib/ has no UI imports. */
+export type DemoGrade = "fresh" | "process" | "compost";
 
-export type AttentionItem = {
-  id: string;
-  tone: "surplus" | "shortage" | "healthy" | "info";
-  title: string;
-  detail: string;
+export const demoGradeLabel: Record<DemoGrade, string> = {
+  fresh: "Fresh",
+  process: "Processing",
+  compost: "Compost",
 };
 
-export const initialAttention: AttentionItem[] = [
-  { id: "att-irrigation", tone: "info", title: "Irrigation cycle due in 40 min", detail: "Soil moisture trending down in bed 3." },
-  { id: "att-heat", tone: "healthy", title: "Heat stress risk low", detail: "Air temp within range for tomatoes today." },
-];
+export const DEMO_SAMPLE_CHIP = "Sample data";
 
-/**
- * Steps the dashboard's "Play walkthrough" follows. `target` is a DOM id the
- * demo highlights (cursor/ring) while `caption` is shown as a one-line caption.
- * `atMs` is the time from Play to fire the step.
- */
-export type DemoAction =
-  | { type: "selectTab"; tab: DemoTab }
-  | { type: "setSensorStatus"; status: SensorStatus }
-  | { type: "streamReadings"; untilT: number }
-  | { type: "updateForecast"; forecast: YieldForecast }
-  | { type: "surplusDetected"; kg: number }
-  | { type: "suggestMatches"; matchIds: string[] }
-  | { type: "acceptMatch"; matchId: string }
-  | { type: "advanceMatch"; matchId: string; status: MatchStatus };
+/** The simulated day runs 06:00 to 12:00 in one-minute ticks. */
+export const DEMO_HUB = {
+  name: "Al Khor hub",
+  station: "Station 02",
+  startMinute: 6 * 60,
+  totalTicks: 360,
+} as const;
 
-export type DemoStep = {
-  id: string;
-  atMs: number;
-  target: string;
-  caption: string;
-  action: DemoAction;
+/** Contracted tomato volume for the hero farm's harvest; forecast above this is surplus. */
+export const HERO_CONTRACTED_KG = 920;
+export const HERO_FORECAST_KG = 1240;
+
+/** Illustrative auction price per kg (QAR, estimate) the farm would otherwise get. */
+export const AUCTION_PRICE_PER_KG: Record<Crop, number> = {
+  tomato: 2.0,
+  cucumber: 1.8,
+  lettuce: 2.8,
+  dates: 9.0,
+  peppers: 3.5,
 };
 
-export const demoScript: DemoStep[] = [
-  { id: "s1", atMs: 0, target: "demo-sensor-status", caption: "Sensor FS-0412 at Oasis Row Farm comes online.", action: { type: "setSensorStatus", status: "syncing" } },
-  { id: "s2", atMs: 1800, target: "demo-tab-sensors", caption: "Fresh readings stream in from the field.", action: { type: "selectTab", tab: "sensors" } },
-  { id: "s3", atMs: 3200, target: "demo-sensors-panel", caption: "Soil moisture recovers after irrigation.", action: { type: "streamReadings", untilT: 59 } },
-  { id: "s4", atMs: 6000, target: "demo-tab-forecast", caption: "The model re-runs the yield forecast.", action: { type: "selectTab", tab: "forecast" } },
-  { id: "s5", atMs: 7400, target: "demo-forecast-chart", caption: "Predicted yield rises to 1,240 kg at 87% confidence.", action: { type: "updateForecast", forecast: forecasts[0] } },
-  { id: "s6", atMs: 9600, target: "demo-forecast-surplus", caption: "320 kg more than existing orders — a surplus.", action: { type: "surplusDetected", kg: 320 } },
-  { id: "s7", atMs: 11600, target: "demo-tab-marketplace", caption: "Farmore finds kitchens short on tomatoes nearby.", action: { type: "selectTab", tab: "marketplace" } },
-  { id: "s8", atMs: 12800, target: "demo-match-list", caption: "Three matches suggested.", action: { type: "suggestMatches", matchIds: ["match-corniche", "match-bayline", "match-shared-plate"] } },
-  { id: "s9", atMs: 15000, target: "demo-accept-match-corniche", caption: "The farmer accepts: 120 kg to Corniche Table.", action: { type: "acceptMatch", matchId: "match-corniche" } },
-  { id: "s10", atMs: 17200, target: "demo-match-match-corniche", caption: "Picked up and on the road.", action: { type: "advanceMatch", matchId: "match-corniche", status: "in_transit" } },
-  { id: "s11", atMs: 19400, target: "demo-match-match-corniche", caption: "Delivered. 120 kg rescued instead of wasted.", action: { type: "advanceMatch", matchId: "match-corniche", status: "delivered" } },
-  { id: "s12", atMs: 21200, target: "demo-tab-overview", caption: "Overview updates: less surplus, more food rescued.", action: { type: "selectTab", tab: "overview" } },
+/** Field nodes streaming in the demo. The first is the hero farm. */
+export const demoNodeFarmIds = [HERO_FARM_ID, "farm-nakhla-bay", "farm-thakhira-shore", "farm-ghuwair-greens"] as const;
+
+export type DemoDestinationKind = "buyer" | "processor" | "food_bank" | "compost";
+
+export type DemoDestination = {
+  id: string;
+  name: string;
+  area: string;
+  kind: DemoDestinationKind;
+  /** Crop the buyer asked for; null accepts any crop of an accepted grade. */
+  crop: Crop | null;
+  accepts: DemoGrade[];
+  /** Open need in kg (estimate); null means no cap. */
+  needKg: number | null;
+  /** Price paid to the farm, QAR per kg (estimate). */
+  pricePerKg: number;
+  /** Short label on the secondary route button. */
+  actionLabel: string;
+  deadline?: string;
+};
+
+export const demoDestinations: DemoDestination[] = [
+  { id: "dest-corniche", name: "Corniche Table", area: "West Bay", kind: "buyer", crop: "tomato", accepts: ["fresh"], needKg: 120, pricePerKg: 3.4, actionLabel: "Send to Corniche Table" },
+  { id: "dest-bayline", name: "Bayline Hotel", area: "Lusail", kind: "buyer", crop: "tomato", accepts: ["fresh"], needKg: 80, pricePerKg: 3.3, actionLabel: "Send to Bayline Hotel", deadline: "Thursday" },
+  { id: "dest-harbour", name: "Harbour Lane Grill", area: "Al Wakrah", kind: "buyer", crop: "tomato", accepts: ["fresh"], needKg: 45, pricePerKg: 3.2, actionLabel: "Send to Harbour Lane Grill" },
+  { id: "dest-souq", name: "Souq Lane Café", area: "Msheireb", kind: "buyer", crop: "cucumber", accepts: ["fresh"], needKg: 25, pricePerKg: 2.7, actionLabel: "Send to Souq Lane Café" },
+  { id: "dest-seafront", name: "Seafront Grand Hotel", area: "West Bay", kind: "buyer", crop: "lettuce", accepts: ["fresh"], needKg: 55, pricePerKg: 4.1, actionLabel: "Send to Seafront Grand" },
+  { id: "dest-doha-sauce", name: "Doha Sauce Co.", area: "Industrial Area", kind: "processor", crop: "tomato", accepts: ["fresh", "process"], needKg: 100, pricePerKg: 2.4, actionLabel: "Send to processor" },
+  { id: "dest-shared-plate", name: "Shared Plate Food Bank", area: "Industrial Area", kind: "food_bank", crop: null, accepts: ["fresh", "process"], needKg: 200, pricePerKg: 0, actionLabel: "Send to food bank" },
+  { id: "dest-compost", name: "Compost partner", area: "Al Khor", kind: "compost", crop: null, accepts: ["compost"], needKg: null, pricePerKg: 0, actionLabel: "Send to compost partner" },
 ];
+
+export type DemoBatchSpec = {
+  id: string;
+  farmId: string;
+  crop: Crop;
+  kg: number;
+  grade: DemoGrade;
+  /** Tick (minutes after 06:00) the batch reaches the station. */
+  arriveTick: number;
+  brix: number; // °Brix
+  firmnessN: number; // newtons
+  sizeMm: number; // mm
+  /** Destination ids; the first is the best match. */
+  options: string[];
+};
+
+/** Seven batches; the four from the hero farm add up to its 320 kg surplus. */
+export const demoBatches: DemoBatchSpec[] = [
+  { id: "A-2101", farmId: "farm-oasis-row", crop: "tomato", kg: 120, grade: "fresh", arriveTick: 55, brix: 5.2, firmnessN: 7.4, sizeMm: 58, options: ["dest-corniche", "dest-doha-sauce", "dest-shared-plate"] },
+  { id: "A-2102", farmId: "farm-oasis-row", crop: "tomato", kg: 80, grade: "fresh", arriveTick: 105, brix: 5.0, firmnessN: 7.1, sizeMm: 56, options: ["dest-bayline", "dest-doha-sauce", "dest-shared-plate"] },
+  { id: "A-2103", farmId: "farm-ghuwair-greens", crop: "tomato", kg: 45, grade: "fresh", arriveTick: 150, brix: 4.9, firmnessN: 6.8, sizeMm: 55, options: ["dest-harbour", "dest-doha-sauce", "dest-shared-plate"] },
+  { id: "A-2104", farmId: "farm-nakhla-bay", crop: "cucumber", kg: 25, grade: "fresh", arriveTick: 185, brix: 3.1, firmnessN: 8.6, sizeMm: 38, options: ["dest-souq", "dest-shared-plate"] },
+  { id: "A-2105", farmId: "farm-oasis-row", crop: "tomato", kg: 70, grade: "process", arriveTick: 220, brix: 6.1, firmnessN: 3.4, sizeMm: 52, options: ["dest-doha-sauce", "dest-shared-plate"] },
+  { id: "A-2106", farmId: "farm-thakhira-shore", crop: "lettuce", kg: 55, grade: "fresh", arriveTick: 255, brix: 2.4, firmnessN: 4.2, sizeMm: 140, options: ["dest-seafront", "dest-shared-plate"] },
+  { id: "A-2107", farmId: "farm-oasis-row", crop: "tomato", kg: 50, grade: "compost", arriveTick: 295, brix: 3.6, firmnessN: 1.2, sizeMm: 47, options: ["dest-compost"] },
+];
+
+export const demoDestinationById = (id: string) => demoDestinations.find((d) => d.id === id)!;
+export const demoBatchById = (id: string) => demoBatches.find((b) => b.id === id)!;
+
 
 /* ------------------------------------------------------------------ */
 /* Impact — pilot projection (simulated)                               */

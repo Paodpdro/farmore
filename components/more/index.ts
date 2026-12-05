@@ -1,4 +1,3 @@
-export { SensorSection } from "./SensorSection";
 export { ImpactSection } from "./ImpactSection";
 export { PrinciplesSection } from "./PrinciplesSection";
 export { WhoSection } from "./WhoSection";

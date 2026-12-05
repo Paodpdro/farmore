@@ -1,85 +1,78 @@
 /**
- * Farmore design tokens — the single source of truth.
+ * Farmore design tokens for JS-only contexts (Three.js materials, SVG/Recharts props).
+ * Values mirror ../design system/Farmore/tokens.css (light theme). In TSX prefer the
+ * Tailwind classes from app/globals.css (bg-surface-100, text-ink-secondary, …).
  *
- * Roles are fixed everywhere (map, dashboard, charts, phases):
- *   surplus  = accent  (harvest amber)
- *   shortage = alert   (terracotta)
- *   healthy / flow = primary (field green)
- *
- * The same values are mirrored as Tailwind theme tokens in app/globals.css
- * (`bg-bg`, `text-ink`, `bg-primary`, `text-accent`, `bg-sand`, … ).
- * In TSX use the Tailwind classes; in JS-only contexts (Three.js, SVG charts,
- * Recharts props) import `colors` from here. Never hardcode a hex value.
+ * Roles: field-green = the one accent (primary action, selection, the key figure);
+ * leaf/sprout-green = illustration and route lines; lime = the spark, a few percent
+ * of a screen; grades always come with their word.
  */
 
-export const colors = {
-  bg: "#F6F4EC", // warm off-white page background
-  bgDeep: "#EEEADC", // slightly darker band for alternating sections
-  ink: "#12261C", // deep forest — primary text
-  inkMuted: "#4A5A50", // secondary text (AA on bg)
-  line: "#D8D3C2", // hairlines, card borders
-  primary: "#2F6B3F", // field green — brand, CTAs, healthy, flow
-  primaryDeep: "#1F4A2B", // hover / pressed
-  primarySoft: "#DCE8D5", // sage — tints, cards
-  accent: "#E0A33A", // harvest amber — surplus, highlights
-  accentSoft: "#F6E6C4",
-  alert: "#C4573A", // terracotta — shortage
-  alertSoft: "#F3DCD3",
-  sand: "#E9DFC7", // map land / desert
-  sandDeep: "#D9CBA6", // land extrusion sides
-  sea: "#CFE0DC", // map water
-  onInk: "#F6F4EC", // text on ink (dark) sections
-  onInkMuted: "#B9C4BC", // secondary text on ink
-  white: "#FFFFFF",
+export const brand = {
+  fieldGreen: "#035B07",
+  leafGreen: "#3F8A06",
+  sproutGreen: "#4FA103",
+  lime: "#91D600",
+  soil: "#060A05",
+  chalk: "#FFFFFF",
 } as const;
 
-/** Semantic aliases — use these when the meaning matters. */
-export const semantic = {
-  surplus: colors.accent,
-  surplusSoft: colors.accentSoft,
-  shortage: colors.alert,
-  shortageSoft: colors.alertSoft,
-  flow: colors.primary,
-  healthy: colors.primary,
-  healthySoft: colors.primarySoft,
+export const light = {
+  surface0: "#F8F8F6",
+  surface100: "#FFFFFF",
+  surface200: "#F1F1EE",
+  line: "rgba(26,27,24,0.10)",
+  lineStrong: "#8B8D86",
+  ink: "#1A1B18",
+  inkSecondary: "#53554F",
+  inkMuted: "#6B6D66",
+  brandText: brand.fieldGreen,
+  brandTint: "#E6EFDC",
+  warning: "#8A5A00",
+  warningTint: "#FDF3E1",
+  danger: "#B42318",
+  dangerTint: "#FDECEA",
+  gradeFresh: brand.fieldGreen,
+  gradeProcess: "#C2410C",
+  gradeCompost: "#6B4A2B",
 } as const;
 
-/** CSS variables set by next/font in app/layout.tsx. */
-export const fonts = {
-  display: "var(--font-display)", // Fraunces — headlines, italic for emphasis
-  sans: "var(--font-sans)", // Inter — UI / body
-  mono: "var(--font-mono)", // JetBrains Mono — sensor readouts only
+export const dark = {
+  surface0: "#121311",
+  surface100: "#191A18",
+  surface200: "#232422",
+  ink: "#EDEDEA",
+  inkSecondary: "#A3A59F",
+  inkMuted: "#8D8F88",
+  brandText: "#8FD14F",
+  warning: "#F0A830",
+  gradeFresh: "#8FD14F",
+  gradeProcess: "#E0602F",
+  gradeCompost: "#C79A6B",
 } as const;
 
-/** 4px base scale (px). Tailwind's default spacing scale matches this. */
-export const space = {
-  1: 4,
-  2: 8,
-  3: 12,
-  4: 16,
-  6: 24,
-  8: 32,
-  12: 48,
-  16: 64,
-  24: 96,
-  32: 128,
-} as const;
-
-export const radii = { sm: 8, md: 14, lg: 22, pill: 999 } as const;
-
-export const layout = {
-  maxWidth: 1200, // content column
-  navHeight: 64,
-  sectionPadY: { mobile: 72, desktop: 128 },
+/** Neutral land/sea tones for 3D and map scenes (no colour washes; near-neutral with faint warmth). */
+export const scene = {
+  land: "#ECE9E0",
+  landSide: "#D9D5C8",
+  sea: "#F1F1EE",
+  soil: "#B9A98C",
+  soilDark: "#8E7E63",
+  greenhouse: "#E9EEE6",
+  metal: "#B8BAB4",
+  plastic: "#F4F4F1",
 } as const;
 
 export const motion = {
-  /** Scroll-reveal: subtle fade + 12px rise, staggered. */
-  reveal: { y: 12, duration: 0.6, stagger: 0.08 },
+  /** One easing curve for everything. */
   ease: [0.22, 1, 0.36, 1] as [number, number, number, number],
-  fast: 0.2,
+  /** Durations in seconds: feedback, menus, entrances. */
+  fast: 0.15,
+  menu: 0.2,
   base: 0.4,
-  slow: 0.8,
+  /** Entrances fade and rise 8px, at most once per screen. */
+  reveal: { y: 8, duration: 0.4, stagger: 0.06 },
+  slow: 0.6,
 } as const;
 
-export type ColorToken = keyof typeof colors;
+export const layout = { maxWidth: 1200, navHeight: 56 } as const;

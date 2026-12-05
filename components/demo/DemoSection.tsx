@@ -1,108 +1,103 @@
 "use client";
 
-import { useEffect, useReducer, useRef, type KeyboardEvent } from "react";
-import { Button, Chip, Eyebrow, Heading, Lede, Section, useMotionPaused } from "@/components/shell";
-import {
-  SAMPLE_DATA_LABEL,
-  cropLabel,
-  demoScript,
-  heroFarm,
-  type DemoTab,
-} from "@/lib/mock-data";
-import { ForecastPanel } from "./ForecastPanel";
-import { MarketplacePanel } from "./MarketplacePanel";
-import { OverviewPanel } from "./OverviewPanel";
-import { SensorsPanel } from "./SensorsPanel";
-import { Highlight, useWalkthrough } from "./Walkthrough";
-import { initialState, reducer } from "./state";
+import { useCallback, useEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
+import { Heading, Kicker, useMotionControls } from "@/components/shell";
+import { AlertsPanel, BuyerNeeds } from "./AlertsPanel";
+import { BatchQueue } from "./BatchQueue";
+import { ControlBar } from "./ControlBar";
+import { KpiRow } from "./KpiRow";
+import { EventsLog, ReadingsLog } from "./Logs";
+import { NodeStrip } from "./NodeStrip";
+import { SensingChart } from "./SensingChart";
+import { Summary } from "./Summary";
+import { SensingScene, StationScene } from "./Scenes";
+import { WalkthroughOverlay, useWalkthrough } from "./Walkthrough";
+import { initialState, openAlerts, reducer, totals, waitingBatches } from "./state";
 
-const TABS: { id: DemoTab; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "sensors", label: "Sensors" },
-  { id: "forecast", label: "Forecast" },
-  { id: "marketplace", label: "Marketplace" },
+type TabId = "sensing" | "station" | "routes" | "log";
+const TABS: { id: TabId; label: string }[] = [
+  { id: "sensing", label: "Sensing" },
+  { id: "station", label: "Station" },
+  { id: "routes", label: "Routes" },
+  { id: "log", label: "Log" },
 ];
 
-const STATUS_TONE = { online: "healthy", syncing: "surplus", offline: "shortage" } as const;
-const STATUS_LABEL = { online: "Online", syncing: "Syncing", offline: "Offline" } as const;
+/** Real milliseconds per simulated minute at 1x. 360 ticks, about 72 s; 4x runs it in 18 s. */
+const TICK_MS = 200;
 
 export function DemoSection() {
-  const paused = useMotionPaused();
-  const pausedRef = useRef(paused);
-  useEffect(() => {
-    pausedRef.current = paused;
-  }, [paused]);
-
+  const { reduced, userPaused } = useMotionControls();
   const [state, dispatch] = useReducer(reducer, initialState);
-  const frameRef = useRef<HTMLDivElement>(null);
-  const { play, stop, clear } = useWalkthrough(dispatch, pausedRef);
-  const tabRefs = useRef<Partial<Record<DemoTab, HTMLButtonElement | null>>>({});
+  const rootRef = useRef<HTMLDivElement>(null);
+  const summaryRef = useRef<HTMLHeadingElement>(null);
+  const [visible, setVisible] = useState(true);
+  /** The 3D scenes mount the first time the demo is on screen and stay mounted. */
+  const [seen, setSeen] = useState(false);
+  const [tab, setTab] = useState<TabId>("sensing");
+  const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
 
-  /* Live sensor stream: ~600ms per minute of data; frozen when motion is paused. */
-  const streaming = !paused && state.sensorStatus !== "offline" && (state.tab === "sensors" || state.playing);
+  /* Run only while the demo is on screen. */
   useEffect(() => {
-    if (!streaming) return;
-    const id = setInterval(() => dispatch({ type: "tick" }), state.playing ? 150 : 600);
-    return () => clearInterval(id);
-  }, [streaming, state.playing]);
-
-  /* Accepted -> in transit -> delivered on ~1.5s timers (script drives it while playing). */
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  useEffect(() => {
-    const map = timers.current;
-    if (state.playing) {
-      map.forEach(clearTimeout);
-      map.clear();
-      return;
-    }
-    const live = new Set<string>();
-    for (const m of state.matches) {
-      if (m.status !== "accepted" && m.status !== "in_transit") continue;
-      const key = `${m.id}:${m.status}`;
-      live.add(key);
-      if (map.has(key)) continue;
-      const next = m.status === "accepted" ? "in_transit" : "delivered";
-      map.set(
-        key,
-        setTimeout(() => {
-          map.delete(key);
-          dispatch({ type: "advanceMatch", matchId: m.id, status: next });
-        }, paused ? 200 : 1500),
-      );
-    }
-    map.forEach((t, key) => {
-      if (!live.has(key)) {
-        clearTimeout(t);
-        map.delete(key);
-      }
-    });
-  }, [state.matches, state.playing, paused]);
-  useEffect(() => {
-    const map = timers.current;
-    return () => {
-      map.forEach(clearTimeout);
-      map.clear();
-    };
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setVisible(entry.isIntersecting);
+        if (entry.isIntersecting) setSeen(true);
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
-  /* Toast auto-dismiss */
-  const toastId = state.toast?.id;
-  useEffect(() => {
-    if (toastId === undefined) return;
-    const t = setTimeout(() => dispatch({ type: "dismissToast" }), 5500);
-    return () => clearTimeout(t);
-  }, [toastId]);
+  /* The site's pause toggle holds the clock. Reduced motion only removes transitions; the run still works. */
+  const holdReason = userPaused ? "motion" : !visible ? "offscreen" : null;
+  const holding = holdReason !== null;
 
-  const interrupt = () => {
-    if (state.playing) stop();
+  useEffect(() => {
+    if (state.phase !== "running" || holding) return;
+    const id = setInterval(() => dispatch({ type: "tick" }), TICK_MS / state.speed);
+    return () => clearInterval(id);
+  }, [state.phase, state.speed, holding]);
+
+  /* Focus: the summary when the day ends, the run button after a reset. */
+  const phase = state.phase;
+  const prevPhase = useRef(phase);
+  useEffect(() => {
+    if (prevPhase.current !== phase) {
+      if (phase === "complete") summaryRef.current?.focus({ preventScroll: true });
+      if (phase === "idle" && prevPhase.current !== "idle") document.getElementById("demo-run")?.focus();
+      prevPhase.current = phase;
+    }
+  }, [phase]);
+
+  const onRoute = useCallback((batchId: string, destId: string) => {
+    dispatch({ type: "route", batchId, destId, by: "you" });
+    // The clicked button leaves the card; keep keyboard focus on the batch.
+    requestAnimationFrame(() => document.getElementById(`batch-${batchId}`)?.focus({ preventScroll: true }));
+  }, []);
+
+  const instant = reduced || userPaused;
+  const walk = useWalkthrough({ state, dispatch, setTab, rootRef, instant });
+  const { walking, stop: stopWalk } = walk;
+  const startRun = () => {
+    dispatch({ type: "start" });
+    setTab("sensing");
+    walk.start();
   };
-  const onKeyDownCapture = (e: KeyboardEvent) => {
-    if (["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
-    interrupt();
+  /** Any real pointer or key press hands control to the user. */
+  const takeOver = () => {
+    if (walking) stopWalk();
   };
+
+  const jumpTo = useCallback((id: TabId) => {
+    setTab(id);
+    requestAnimationFrame(() => tabRefs.current[id]?.focus({ preventScroll: true }));
+  }, []);
 
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = TABS.findIndex((t) => t.id === state.tab);
+    const i = TABS.findIndex((x) => x.id === tab);
     let n = -1;
     if (e.key === "ArrowRight") n = (i + 1) % TABS.length;
     else if (e.key === "ArrowLeft") n = (i - 1 + TABS.length) % TABS.length;
@@ -110,168 +105,146 @@ export function DemoSection() {
     else if (e.key === "End") n = TABS.length - 1;
     if (n < 0) return;
     e.preventDefault();
-    const id = TABS[n].id;
-    dispatch({ type: "selectTab", tab: id });
-    tabRefs.current[id]?.focus();
+    jumpTo(TABS[n].id);
   };
 
-  const step = state.stepIndex >= 0 ? demoScript[state.stepIndex] : null;
-  const farmSlug = heroFarm.id.replace(/^farm-/, "");
-  const cropName = cropLabel[heroFarm.crop].plural;
+  const t = totals(state);
+  const announce = state.events.find((e) => e.kind === "alert" || e.kind === "batch" || e.kind === "done");
+  const live = state.phase === "running" && !holding && !instant;
+  const showSummary = state.phase === "complete" && !state.reviewing;
+  const open = openAlerts(state);
+  const badge: Partial<Record<TabId, number>> = {
+    sensing: open.filter((a) => a.kind !== "shortage").length,
+    station: waitingBatches(state).length,
+  };
+  const shortageOpen = open.some((a) => a.kind === "shortage");
 
   return (
-    <Section id="demo" tone="deep" aria-labelledby="demo-heading">
-      <Eyebrow number="02">Live demo</Eyebrow>
-      <Heading id="demo-heading" as="h2" className="mt-4 max-w-[18ch]" text="From sensor to supper, in one screen." emphasis="one screen." />
-      <Lede className="mt-4">
-        Follow a single {heroFarm.crop} harvest from a field sensor to a kitchen. Every button works.
-      </Lede>
-
+    <section
+      id="demo"
+      aria-labelledby="demo-heading"
+      className="bg-surface-100 text-ink md:flex md:h-[calc(100svh-64px)] md:min-h-[600px] md:flex-col"
+    >
       <div
-        ref={frameRef}
-        onPointerDownCapture={interrupt}
-        onKeyDownCapture={onKeyDownCapture}
-        className="relative mt-10 overflow-hidden rounded-lg border border-line bg-white shadow-[0_24px_60px_-30px] shadow-ink/30"
-      >
-        {/* browser chrome */}
-        <div className="flex items-center gap-3 border-b border-line bg-bg px-4 py-2.5">
-          <div aria-hidden="true" className="flex gap-1.5">
-            <span className="size-2.5 rounded-full bg-alert/70" />
-            <span className="size-2.5 rounded-full bg-accent/80" />
-            <span className="size-2.5 rounded-full bg-primary/70" />
-          </div>
-          <div className="min-w-0 flex-1 truncate rounded-full border border-line bg-white px-3 py-1 text-center text-xs text-ink-muted">
-            app.farmore.qa/farm/{farmSlug}
-          </div>
-          <span className="shrink-0 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-on-ink">
-            {SAMPLE_DATA_LABEL}
-          </span>
+        ref={rootRef}
+        onPointerDownCapture={takeOver}
+        onKeyDownCapture={(e) => {
+          if (!["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) takeOver();
+        }}
+        className="relative mx-auto flex w-full max-w-[1200px] flex-col gap-3 px-5 py-3 md:min-h-0 md:flex-1 md:px-8" data-testid="demo-root">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0">
+          <Kicker>Live demo</Kicker>
+          <Heading id="demo-heading" size="h2" as="h2">
+            Watch a harvest day at the hub
+          </Heading>
         </div>
 
-        {/* walkthrough controls + caption (outside the mock app) */}
-        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-primary-soft/60 px-4 py-2">
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              onClick={play}
-              disabled={false}
-              aria-label={state.playing ? "Walkthrough playing. Click anywhere to stop." : "Play walkthrough"}
-              icon={
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M2 1l7 4-7 4z" /></svg>
-              }
-            >
-              {state.playing ? "Playing…" : "Play walkthrough"}
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                clear();
-                dispatch({ type: "reset" });
-              }}
-            >
-              Reset
-            </Button>
-          </div>
-          <p aria-live="polite" className="min-h-5 min-w-0 basis-full text-sm text-ink sm:basis-0 sm:flex-1">
-            {step ? (
-              <>
-                <span className="mr-2 font-medium tabular-nums text-primary-deep">
-                  {state.stepIndex + 1} / {demoScript.length}
-                </span>
-                {step.caption}
-              </>
-            ) : (
-              <span className="text-ink-muted">
-                {state.playing ? "Starting…" : "Press Play walkthrough, or click around. Click anywhere to take over."}
-              </span>
-            )}
-          </p>
-        </div>
+        <p className="sr-only" role="status" aria-live="polite">
+          {announce ? announce.text : ""}
+        </p>
 
-        {/* mock app */}
-        <div className="relative bg-bg">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-white px-4 py-3">
-            <div className="min-w-0">
-              <p className="font-display text-xl leading-tight text-ink">{heroFarm.name}</p>
-              <p className="text-xs text-ink-muted">
-                {heroFarm.area} · <span className="capitalize">{cropName}</span> · Sensor{" "}
-                <span className="font-mono text-ink">{heroFarm.sensorId}</span>
-              </p>
+        <ControlBar state={state} dispatch={dispatch} onRun={startRun} caption={walk.caption} holdReason={state.phase === "running" ? holdReason : null} />
+        <KpiRow t={t} />
+
+        <div className="flex flex-col gap-2 md:min-h-0 md:flex-1">
+          {showSummary ? (
+            <div className="md:min-h-0 md:flex-1 md:overflow-auto">
+              <Summary ref={summaryRef} state={state} dispatch={dispatch} />
             </div>
-            <span id="demo-sensor-status" className="inline-flex" role="status">
-              <Chip tone={STATUS_TONE[state.sensorStatus]} dot>
-                Sensor {STATUS_LABEL[state.sensorStatus]}
-              </Chip>
-            </span>
-          </div>
-
-          <div role="tablist" aria-label="Farm dashboard" className="flex gap-1 overflow-x-auto border-b border-line bg-white px-3">
-            {TABS.map((t) => {
-              const sel = state.tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  ref={(el) => {
-                    tabRefs.current[t.id] = el;
-                  }}
-                  id={`demo-tab-${t.id}`}
-                  role="tab"
-                  type="button"
-                  aria-selected={sel}
-                  aria-controls={`demo-panel-${t.id}`}
-                  tabIndex={sel ? 0 : -1}
-                  onClick={() => dispatch({ type: "selectTab", tab: t.id })}
-                  onKeyDown={onTabKey}
-                  className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
-                    sel ? "border-primary text-ink" : "border-transparent text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div
-            role="tabpanel"
-            id={`demo-panel-${state.tab}`}
-            aria-labelledby={`demo-tab-${state.tab}`}
-            tabIndex={0}
-            className="min-h-[392px] p-4"
-          >
-            {state.tab === "overview" ? <OverviewPanel state={state} /> : null}
-            {state.tab === "sensors" ? <SensorsPanel state={state} motionPaused={paused} /> : null}
-            {state.tab === "forecast" ? <ForecastPanel state={state} /> : null}
-            {state.tab === "marketplace" ? <MarketplacePanel state={state} dispatch={dispatch} /> : null}
-          </div>
-
-          <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-3">
-            {state.toast ? (
-              <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-ink px-4 py-2 text-sm text-on-ink shadow-lg">
-                <span>{state.toast.text}</span>
-                {state.toast.undoMatchId ? (
-                  <button
-                    type="button"
-                    onClick={() => dispatch({ type: "undoDecline", matchId: state.toast!.undoMatchId! })}
-                    className="rounded-sm font-semibold text-accent underline underline-offset-2"
-                  >
-                    Undo
+          ) : (
+            <>
+              <div role="tablist" aria-label="Demo views" className="flex flex-wrap items-center gap-1 border-b border-line">
+                {TABS.map((x) => {
+                  const selected = tab === x.id;
+                  const n = badge[x.id] ?? 0;
+                  return (
+                    <button
+                      key={x.id}
+                      ref={(el) => {
+                        tabRefs.current[x.id] = el;
+                      }}
+                      id={`demo-tab-${x.id}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-controls={`demo-panel-${x.id}`}
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => setTab(x.id)}
+                      onKeyDown={onTabKey}
+                      data-testid={`demo-tab-${x.id}`}
+                      className="-mb-px flex h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]"
+                      style={{
+                        borderColor: selected ? "var(--brand-text)" : "transparent",
+                        color: selected ? "var(--brand-text)" : "var(--ink-secondary)",
+                        transition: reduced ? "none" : "color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms cubic-bezier(0.22,1,0.36,1)",
+                      }}
+                    >
+                      {x.label}
+                      {n > 0 ? (
+                        <span className="fm-chip fm-chip-warning !h-5 !px-2 text-xs before:!hidden" data-testid={`demo-badge-${x.id}`}>
+                          {n}
+                          <span className="sr-only"> need attention</span>
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+                {state.phase === "complete" ? (
+                  <button type="button" className="fm-btn fm-btn-sm ml-auto" onClick={() => dispatch({ type: "review", on: false })}>
+                    Show summary
                   </button>
                 ) : null}
               </div>
-            ) : null}
-          </div>
-        </div>
 
-        <Highlight
-          frameRef={frameRef}
-          targetId={step?.target ?? null}
-          active={state.playing && step !== null}
-          instant={paused}
-          depKey={`${state.tab}-${state.matches.length}-${state.stepIndex}`}
-        />
+              {TABS.map((x) => (
+                <div
+                  key={x.id}
+                  id={`demo-panel-${x.id}`}
+                  role="tabpanel"
+                  aria-labelledby={`demo-tab-${x.id}`}
+                  hidden={tab !== x.id}
+                  tabIndex={-1}
+                  className="md:min-h-0 md:flex-1"
+                >
+                  {tab !== x.id ? null : x.id === "sensing" ? (
+                    <div className="grid grid-cols-1 gap-3 md:h-full md:min-h-0 lg:grid-cols-3">
+                      <div className="min-w-0 md:min-h-0 lg:col-span-2">
+                        <SensingChart state={state} />
+                      </div>
+                      <div className="flex min-w-0 flex-col gap-3 md:min-h-0">
+                        <SensingScene state={state} mount={seen} live={live} />
+                        <NodeStrip state={state} />
+                        <AlertsPanel mode="sensing" state={state} dispatch={dispatch} onRoute={onRoute} onJump={() => jumpTo("station")} />
+                      </div>
+                    </div>
+                  ) : x.id === "station" ? (
+                    <div className="grid grid-cols-1 gap-3 md:h-full md:min-h-0 lg:grid-cols-[1fr_300px]">
+                      <div className="min-w-0 md:min-h-0">
+                        <BatchQueue
+                          state={state}
+                          dispatch={dispatch}
+                          onRoute={onRoute}
+                          reduced={reduced}
+                          top={shortageOpen ? <AlertsPanel mode="station" state={state} dispatch={dispatch} onRoute={onRoute} /> : null}
+                        />
+                      </div>
+                      <StationScene state={state} mount={seen} live={live} />
+                    </div>
+                  ) : x.id === "routes" ? (
+                    <div className="grid grid-cols-1 gap-3 md:h-full md:min-h-0 lg:grid-cols-2">
+                      <BuyerNeeds state={state} reduced={reduced} />
+                      <EventsLog state={state} />
+                    </div>
+                  ) : (
+                    <ReadingsLog state={state} />
+                  )}
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+        <WalkthroughOverlay cursor={walk.cursor} ring={walk.ring} instant={instant} />
       </div>
-    </Section>
+    </section>
   );
 }

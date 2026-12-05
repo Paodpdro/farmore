@@ -3,6 +3,18 @@ export type { MotionControls } from "./MotionProvider";
 export { PauseMotionToggle } from "./PauseMotionToggle";
 export { Nav } from "./Nav";
 export { SkipLink } from "./SkipLink";
-export { Section, Eyebrow, Heading, Lede, Card, Button, Chip, ChapterNumber } from "./primitives";
-export type { ButtonProps } from "./primitives";
+export {
+  Section,
+  Kicker,
+  Heading,
+  Lede,
+  Card,
+  Button,
+  GradeChip,
+  gradeLabel,
+  StatusChip,
+  Readout,
+  StatTile,
+} from "./primitives";
+export type { ButtonProps, Grade, Status } from "./primitives";
 export { Reveal, RevealGroup, RevealItem } from "./Reveal";

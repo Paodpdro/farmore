@@ -1,35 +1,39 @@
-import { Section, Eyebrow, Heading, Card, Reveal, RevealGroup, RevealItem } from "@/components/shell";
-
-const slots = [1, 2, 3, 4];
+import Image from "next/image";
+import { Section, Kicker, Heading, Reveal, RevealGroup, RevealItem } from "@/components/shell";
+import { team } from "./team";
 
 export function TeamSection() {
   return (
-    <Section id="team" aria-labelledby="team-heading">
+    <Section id="team" tone="raised" aria-labelledby="team-heading">
       <Reveal>
-        <Eyebrow number="09">Team</Eyebrow>
+        <Kicker>Team</Kicker>
       </Reveal>
-      <Reveal delay={0.05} className="mt-5">
-        <Heading id="team-heading" text="The people behind Farmore." emphasis="people" className="max-w-[18ch]" />
+      <Reveal delay={0.05} className="mt-3">
+        <Heading id="team-heading" size="h1" text="Four builders, one station" />
       </Reveal>
-      <RevealGroup as="ul" className="mt-12 grid list-none gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {slots.map((n) => (
-          <RevealItem as="li" key={n}>
-            <Card as="article" tone="placeholder" className="h-full p-6 md:p-6">
-              <div
-                role="img"
-                aria-label="Photo placeholder"
-                className="mb-5 flex size-24 items-center justify-center rounded-full border-2 border-dashed border-ink-muted/50 text-xs"
-              >
-                Photo
-              </div>
-              <h3 className="font-display text-xl text-ink-muted">[TEAM MEMBER NAME]</h3>
-              <p className="mt-1 text-sm">[Role]</p>
-              <p className="mt-3 text-sm">[One-line bio]</p>
-            </Card>
+
+      <RevealGroup as="ul" className="mt-10 grid list-none gap-8 p-0 sm:grid-cols-2 lg:grid-cols-4">
+        {team.map((m) => (
+          <RevealItem as="li" key={m.name}>
+            <Image
+              src={m.photo}
+              alt={`Portrait of ${m.name}`}
+              width={160}
+              height={160}
+              sizes="160px"
+              className="size-40 rounded-lg object-cover"
+            />
+            <h3 className="mt-4 text-[17px] font-medium leading-6 text-ink">{m.name}</h3>
+            <p className="text-sm leading-5 text-ink-secondary">{m.title}</p>
+            <p className="fm-caption mt-1 text-brand-text">{m.role}</p>
+            <ul className="mt-3 grid list-none gap-2 p-0 text-sm leading-5 text-ink-secondary">
+              {m.facts.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
           </RevealItem>
         ))}
       </RevealGroup>
-      <p className="mt-8 text-sm text-ink-muted">Placeholders — to be filled by the Farmore team.</p>
     </Section>
   );
 }

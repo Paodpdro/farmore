@@ -1,73 +1,76 @@
-import type { ReactNode } from "react";
-import { Section, Eyebrow, Heading, Reveal, RevealGroup, RevealItem } from "@/components/shell";
-import { cropLabel, farms } from "@/lib/mock-data";
+"use client";
 
-function Tbd({ children = "[TBD]" }: { children?: ReactNode }) {
+import { useState } from "react";
+import { Section, Kicker, Heading, Reveal } from "@/components/shell";
+import { faqs } from "./faq";
+
+function Chevron({ open }: { open: boolean }) {
   return (
-    <span className="rounded-sm border border-dashed border-ink-muted/60 px-1.5 py-0.5 text-ink-muted">{children}</span>
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`shrink-0 text-ink-muted transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   );
 }
 
-const crops = [...new Set(farms.map((f) => cropLabel[f.crop].plural))];
-const areas = [...new Set(farms.map((f) => f.area))];
-const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0]);
-
-const faqs: { q: string; a: ReactNode }[] = [
-  {
-    q: "Is the demo real data?",
-    a: "No. Every farm, sensor reading and match in the demo is simulated sample data, made to show how Farmore would work.",
-  },
-  { q: "What does a sensor cost?", a: <Tbd /> },
-  {
-    q: "Which crops?",
-    a: `The pilot data covers ${list(crops)}. More to come.`,
-  },
-  { q: "How are matches priced?", a: <Tbd /> },
-  {
-    q: "Who owns the data?",
-    a: "Farmers do. Readings from a farm belong to that farm, and nothing is shared without the farmer's say-so.",
-  },
-  {
-    q: "How do I join the pilot?",
-    a: (
-      <>
-        Use the form <a href="#contact" className="text-primary underline underline-offset-4">below</a> and tell us whether you are a farm, a kitchen or a food bank.
-      </>
-    ),
-  },
-  {
-    q: "Which areas do you cover?",
-    a: `The sample network spans ${list(areas)}. Wider coverage is to be confirmed.`,
-  },
-  {
-    q: "Does it work without internet on the farm?",
-    a: (
-      <>
-        Sensors can report over LoRa or 4G. Details: <Tbd />
-      </>
-    ),
-  },
-];
-
 export function FaqSection() {
+  const [open, setOpen] = useState<number | null>(0);
+
   return (
-    <Section id="faq" aria-labelledby="faq-heading">
-      <Reveal>
-        <Eyebrow number="10">FAQ</Eyebrow>
-      </Reveal>
-      <Reveal delay={0.05} className="mt-5">
-        <Heading id="faq-heading" text="Plain questions, short answers." emphasis="short" className="max-w-[18ch]" />
-      </Reveal>
-      <RevealGroup as="div" className="mt-12">
-        <dl className="grid gap-x-16 gap-y-10 md:grid-cols-2">
-          {faqs.map((f) => (
-            <RevealItem key={f.q} className="border-t border-line pt-5">
-              <dt className="font-sans text-lg font-semibold text-ink">{f.q}</dt>
-              <dd className="mt-2 max-w-[48ch] text-ink-muted">{f.a}</dd>
-            </RevealItem>
-          ))}
-        </dl>
-      </RevealGroup>
+    <Section id="faq" tone="base" aria-labelledby="faq-heading">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,320px)_1fr] lg:gap-16">
+        <Reveal>
+          <Kicker>Questions</Kicker>
+          <Heading id="faq-heading" size="h1" text="Questions we get asked" className="mt-3" />
+        </Reveal>
+
+        <Reveal delay={0.05}>
+          <ul className="m-0 list-none divide-y divide-line border-y border-line p-0">
+            {faqs.map((f, i) => {
+              const isOpen = open === i;
+              return (
+                <li key={f.q}>
+                  <h3 className="m-0">
+                    <button
+                      type="button"
+                      id={`faq-q-${i}`}
+                      aria-expanded={isOpen}
+                      aria-controls={`faq-a-${i}`}
+                      onClick={() => setOpen(isOpen ? null : i)}
+                      className="flex w-full items-center justify-between gap-6 py-4 text-left text-[17px] font-medium leading-6 text-ink transition-colors duration-150 hover:text-brand-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+                    >
+                      {f.q}
+                      <Chevron open={isOpen} />
+                    </button>
+                  </h3>
+                  <div
+                    id={`faq-a-${i}`}
+                    role="region"
+                    aria-labelledby={`faq-q-${i}`}
+                    className={`grid transition-[grid-template-rows,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                      isOpen ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="max-w-[44rem] pb-5 text-[15px] leading-6 text-ink-secondary">{f.a}</p>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Reveal>
+      </div>
     </Section>
   );
 }

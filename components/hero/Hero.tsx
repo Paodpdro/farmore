@@ -2,10 +2,11 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Button, Chip, Eyebrow, Heading, Lede, useMotionPaused } from "@/components/shell";
-import { cropLabel, establishments, farms, heroFarm, heroForecast, matches, SAMPLE_DATA_LABEL } from "@/lib/mock-data";
+import { Button, Heading, Kicker, Lede, StatusChip, useMotionPaused } from "@/components/shell";
+import { cropLabel, establishments, farms, heroFarm, heroForecast, matches } from "@/lib/mock-data";
 import { CanvasBoundary } from "./CanvasBoundary";
 import { HeroFallback } from "./HeroFallback";
+import { HeroLabels } from "./HeroLabels";
 
 const HeroCanvas = dynamic(() => import("./HeroCanvas"), { ssr: false });
 
@@ -26,17 +27,18 @@ function detectWebGL(): boolean {
 const subscribeNoop = () => () => {};
 const getServerWebGL = () => null;
 
-const BOB_STYLE = "@keyframes hero-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}";
+const STEPS = ["Monitor", "Grade", "Route"] as const;
 
 export function Hero() {
   const paused = useMotionPaused();
   const webgl = useSyncExternalStore(subscribeNoop, detectWebGL, getServerWebGL);
   const areaRef = useRef<HTMLDivElement>(null);
-  const labelRef = useRef<HTMLDivElement>(null);
+  const labelsRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [mount, setMount] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [step, setStep] = useState<1 | 2 | 3 | null>(null);
 
   useEffect(() => {
     const el = areaRef.current;
@@ -68,97 +70,93 @@ export function Hero() {
   const canvasShown = showCanvas && ready;
 
   const kg = heroForecast.predictedKg.toLocaleString("en-US");
-  const pct = Math.round(heroForecast.confidence * 100);
   const crop = cropLabel[heroForecast.crop].plural;
   const description =
-    `Animated map of Qatar showing ${farms.length} farms and ${establishments.length} food businesses. ` +
-    `A sensor at ${heroFarm.name} in ${heroFarm.area} predicts a harvest of ${kg} kg of ${crop} at ${pct}% confidence. ` +
-    `The ${heroForecast.surplusKg.toLocaleString("en-US")} kg surplus is then routed to ${matches.length} nearby kitchens that are short on ${crop}, ` +
-    `and the view pulls back to show surplus flowing across the whole network.`;
+    `Animated 3D view. It opens on a greenhouse at ${heroFarm.name} in ${heroFarm.area}, where field nodes in the tomato rows ` +
+    `predict a harvest of ${kg} kg of ${crop} in ${heroForecast.harvestInDays} days, with ${heroForecast.surplusKg.toLocaleString("en-US")} kg of surplus. ` +
+    `The view then pulls back to a map of Qatar with ${farms.length} farms, the Al Khor hub and ${establishments.length} buyers, ` +
+    `and routes the surplus from the farm to the hub and on to ${matches.length} kitchens that are short on ${crop}.`;
 
   return (
-    <section id="top" className="relative isolate flex min-h-[calc(100svh-64px)] flex-col overflow-hidden bg-bg">
-      <style>{BOB_STYLE}</style>
+    <section id="top" className="relative isolate overflow-hidden bg-surface-0">
+      {/* Brand moment: the field stripes bleed off the bottom-right edge. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-6 -right-20 -z-10 h-[120px] w-[300px] bg-contain bg-right-bottom bg-no-repeat md:h-[168px] md:w-[420px]"
+        style={{ backgroundImage: "url(/brand/farmore-field-stripes.svg)" }}
+      />
 
-      {/* Overlay copy: real text. Stacked above the map on mobile, over it on desktop. */}
-      <div className="pointer-events-none relative z-10 mx-auto flex w-full max-w-[1200px] flex-col px-5 pb-6 pt-10 md:px-8 lg:flex-1 lg:justify-center lg:pb-24 lg:pt-12">
-        <div className="pointer-events-auto max-w-[34rem]">
-          <Eyebrow>Farmore · Qatar</Eyebrow>
-          <Heading as="h1" size="xl" text="Grow what Qatar needs." emphasis="needs." className="mt-5" />
-          <Lede className="mt-5 max-w-[46ch]">
-            Sensors in the field predict each harvest, so surplus reaches the kitchens that are running short.
+      <div className="mx-auto grid w-full max-w-[1200px] items-center gap-10 px-5 py-12 md:px-8 lg:min-h-[calc(100svh-56px)] lg:grid-cols-[5fr_7fr] lg:gap-14 lg:py-16">
+        <div>
+          <Kicker>Farmore · Qatar</Kicker>
+          <Heading as="h1" size="hero" text="Grow the same, earn more" emphasis="earn more" className="mt-3" />
+          <Lede className="mt-5">
+            Sensors in the field see each harvest coming. A grading station measures what every batch is good for, and we
+            route it to the kitchen that needs it.
           </Lede>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Button variant="primary" size="lg" href="#demo">
-              Watch the live demo
+              Run the live demo
             </Button>
-            <Button variant="secondary" size="lg" href="#contact">
-              Partner with us
+            <Button variant="secondary" size="lg" href="#model">
+              See how it works
             </Button>
           </div>
         </div>
-      </div>
 
-      {/* Canvas area: fixed box, so nothing shifts when WebGL loads. */}
-      <div ref={areaRef} className="relative min-h-[380px] flex-1 lg:absolute lg:inset-0 lg:min-h-0 lg:flex-none">
-        <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
-          <HeroFallback
-            className={`absolute inset-0 transition-opacity duration-700 ${canvasShown ? "opacity-0" : "opacity-100"}`}
-          />
-          {showCanvas ? (
-            <div className={`absolute inset-0 transition-opacity duration-700 ${canvasShown ? "opacity-100" : "opacity-0"}`}>
-              <CanvasBoundary onError={onError}>
-                <HeroCanvas paused={paused} active={!paused && inView} onReady={onReady} onError={onError} labelRef={labelRef} />
-              </CanvasBoundary>
-            </div>
-          ) : null}
-          {/* scrims keep the overlay copy readable */}
-          <div className="absolute inset-y-0 left-0 hidden w-[62%] bg-linear-to-r from-bg from-35% via-bg/70 to-transparent lg:block" />
-          <div className="absolute inset-x-0 top-0 h-14 bg-linear-to-b from-bg to-transparent lg:h-20" />
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-bg to-transparent" />
-        </div>
-        {/* Floating sensor label: positioned each frame from the 3D farm point. */}
-        <div
-          ref={labelRef}
-          aria-hidden="true"
-          className={`pointer-events-none absolute left-0 top-0 z-10 ${canvasShown ? "" : "invisible"}`}
-        >
-          <div style={{ opacity: 0 }} className="-translate-x-1/2 -translate-y-full">
-            <div className="flex flex-col items-center">
-              <div className="w-60 rounded-md border border-line bg-white/90 px-3.5 py-2.5 shadow-sm">
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
-                  Sensor {heroFarm.sensorId} · {heroFarm.area}
-                </p>
-                <p className="mt-1.5 font-sans text-xs text-ink-muted">Predicted yield</p>
-                <p className="font-display text-xl font-medium leading-tight text-ink">
-                  {kg} kg <span className="text-primary">{crop}</span>
-                </p>
-                <p className="mt-0.5 font-sans text-xs font-medium text-primary">{pct}% confidence</p>
-              </div>
-              <span className="block h-7 w-px bg-primary/60" />
-            </div>
-          </div>
-        </div>
-        <p className="sr-only">{description}</p>
-        <div className="absolute bottom-16 right-4 z-10 lg:bottom-auto lg:right-8 lg:top-4">
-          <Chip tone="neutral" dot className="border border-line bg-white/80">
-            {SAMPLE_DATA_LABEL}
-          </Chip>
-        </div>
-      </div>
-
-      {/* Scroll cue */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20">
-        <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
-          <a
-            href="#demo"
-            className="pointer-events-auto inline-flex items-center gap-2 font-sans text-xs font-medium uppercase tracking-[0.18em] text-ink-muted transition-colors hover:text-ink"
+        <div>
+          {/* Fixed-size box, so nothing shifts when WebGL loads. */}
+          <div
+            ref={areaRef}
+            className="relative aspect-square w-full overflow-hidden rounded-xl border border-line bg-surface-200 lg:aspect-auto lg:h-[clamp(480px,calc(100svh-15rem),640px)]"
           >
-            From the field. Into the dashboard.
-            <span aria-hidden="true" className="inline-block" style={{ animation: "hero-bob 2.4s ease-in-out infinite" }}>
-              ↓
-            </span>
-          </a>
+            <div aria-hidden="true" className="absolute inset-0">
+              <HeroFallback
+                className={`absolute inset-0 transition-opacity duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${canvasShown ? "opacity-0" : "opacity-100"}`}
+              />
+              {showCanvas ? (
+                <div
+                  className={`absolute inset-0 transition-opacity duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${canvasShown ? "opacity-100" : "opacity-0"}`}
+                >
+                  <CanvasBoundary onError={onError}>
+                    <HeroCanvas
+                      paused={paused}
+                      active={!paused && inView}
+                      onReady={onReady}
+                      onError={onError}
+                      onStep={setStep}
+                      labelsRef={labelsRef}
+                    />
+                  </CanvasBoundary>
+                </div>
+              ) : null}
+            </div>
+            <div ref={labelsRef} className="pointer-events-none absolute inset-0">
+              <HeroLabels visible={canvasShown} />
+            </div>
+            <p className="sr-only">{description}</p>
+            <div className="absolute left-3 top-3 z-20">
+              <StatusChip status="neutral" className="border border-line bg-surface-100">
+                Sample data
+              </StatusChip>
+            </div>
+          </div>
+
+          <ol aria-label="Farmore in three steps" className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm leading-5">
+            {STEPS.map((name, i) => {
+              const current = step === i + 1;
+              return (
+                <li
+                  key={name}
+                  aria-current={current ? "step" : undefined}
+                  className={`transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${current ? "text-ink" : "text-ink-muted"}`}
+                >
+                  <span className="mr-1.5 font-mono">{i + 1}</span>
+                  {name}
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </div>
     </section>

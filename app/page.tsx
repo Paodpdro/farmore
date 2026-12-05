@@ -3,7 +3,6 @@ import { DemoSection } from "@/components/demo/DemoSection";
 import { WhySection } from "@/components/why";
 import { PhasesSection } from "@/components/phases/PhasesSection";
 import {
-  SensorSection,
   ImpactSection,
   PrinciplesSection,
   WhoSection,
@@ -21,7 +20,6 @@ export default function Home() {
         <DemoSection />
         <WhySection />
         <PhasesSection />
-        <SensorSection />
         <ImpactSection />
         <PrinciplesSection />
         <WhoSection />
