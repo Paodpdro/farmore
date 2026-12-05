@@ -24,9 +24,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Farmore — Grow what Qatar needs",
+  title: "Farmore — Grow the same, earn more",
   description:
-    "Farmore uses in-field sensors to predict crop yield on Qatari farms, then matches surplus to kitchens and food banks that are running short.",
+    "Farmore's module measures what each batch of surplus produce is actually good for, and the network matches it to the F&B buyer who needs exactly that.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

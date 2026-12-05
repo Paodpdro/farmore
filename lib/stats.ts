@@ -1,17 +1,13 @@
 /**
- * Real, sourced figures for the "By the numbers" section: how much food Qatar loses and wastes.
+ * Real, sourced figures for "By the numbers".
  *
- * Every figure here was checked against the linked source (December 2026).
- * Do not add a number without a source. A missing figure stays `value: null`,
- * which the page renders as "[STAT — source needed]".
- *
- * Note: Qatar University (SESRI) and the Ministry of Municipality are running the
- * "Baseline Study to Estimate Food Loss and Waste in Qatar 2025" (Nov 2024 – Sep 2026),
- * covering farms, retail, food service and households. When it publishes, it is the
- * best source for the placeholders below.
+ * Every figure comes ONLY from the team's sources file
+ * ("Nestle NextGen Founders Hackathon.md", section 12). No outside figures.
+ * A missing figure stays `value: null` and renders as "[STAT — source needed]".
+ * A source with no URL in the file has `href: null` and renders "[source link needed]".
  */
 
-export type Source = { label: string; href: string };
+export type Source = { label: string; href: string | null };
 
 export type Stat = {
   id: string;
@@ -21,71 +17,85 @@ export type Stat = {
   prefix?: string;
   suffix?: string;
   caption: string;
-  /** smaller second line under the caption */
-  detail?: string;
+  /** "loss" values are drawn in terracotta */
+  tone?: "loss" | "plain";
   source: Source | null;
 };
 
-export const UNEP_2024: Source = {
-  label: "UNEP Food Waste Index Report 2024: Qatar household estimate (p. 43; annex p. 190, high confidence)",
-  href: "https://www.unep.org/resources/publication/food-waste-index-report-2024",
+/** Sources file #2. No URL given in the file. */
+export const MOM_2023: Source = {
+  label: "Ministry of Municipality, Agricultural Sector: الفاقد الزراعي وأسبابه (Awaad, Jan 2023)",
+  href: null,
 };
 
-export const FAO_2011: Source = {
-  label: "FAO (2011), Global food losses and food waste, Annex 4: fruits and vegetables, North Africa, West and Central Asia",
-  href: "https://www.fao.org/4/mb060e/mb060e00.pdf",
+/** Sources file #1 (preprint, not peer-reviewed; authors are Ministry researchers). */
+export const JANA_2025: Source = {
+  label: "Jana et al. (2025), Sustainable Crop Production in Qatar: A Systemic Review of Tomato Production. Preprints.org",
+  href: "https://doi.org/10.20944/preprints202504.0332.v1",
 };
 
-export const SESRI_STUDY: Source = {
-  label: "The Peninsula, 8 Apr 2026: QU and the Ministry of Municipality's national food loss and waste study",
-  href: "https://thepeninsulaqatar.com/article/08/04/2026/qu-ministry-of-municipality-collaborate-on-national-study-on-food-loss-and-waste",
+/** Sources file #3. */
+export const MAHASEEL_SPECS: Source = {
+  label: "Mahaseel, Technical Specifications for Local Vegetables",
+  href: "https://mahaseel.qa",
 };
 
-/** Household food waste in Qatar, tonnes per year (UNEP 2024). Baseline for the "what if" estimate. */
-export const HOUSEHOLD_WASTE_T = 250_830;
+/** Sources file #4: SDG 12.3.1 crop loss by crop type, Qatar Open Data / PSA (portal link). */
+export const SDG_1231: Source = {
+  label: "SDG Indicator 12.3.1 — Crop Loss by Crop Type, Qatar Open Data / PSA",
+  href: "https://www.data.gov.qa",
+};
 
 export const wasteStats: Stat[] = [
-  {
-    id: "fv-tonnes",
-    value: null,
-    caption: "tonnes of fruit and vegetables lost or wasted in Qatar each year",
-    source: null, // no published national figure yet (see SESRI study note above)
-  },
-  {
-    id: "qar-lost",
-    value: null,
-    caption: "riyals (QAR) lost to food loss and waste each year",
-    source: null,
-  },
-  {
-    id: "per-person",
-    value: 93,
-    suffix: " kg",
-    caption: "of food wasted per person each year, at home",
-    detail: "250,830 tonnes a year across Qatar's households",
-    source: UNEP_2024,
-  },
-  {
-    id: "surplus-unsold",
-    value: null,
-    caption: "share of local farm surplus that goes unsold or unused",
-    source: null,
-  },
+  { id: "veg-loss", value: 18, suffix: "%", caption: "of Qatar's vegetables are lost. The global rate is 14%.", tone: "loss", source: MOM_2023 },
+  { id: "qar-lost", value: 16.6, decimals: 1, prefix: "QAR ", suffix: "m", caption: "lost a year on tomatoes, cucumbers, zucchini and melons.", tone: "loss", source: MOM_2023 },
+  { id: "ungraded", value: 60, suffix: "%", caption: "of tomatoes reach wholesale ungraded.", source: MOM_2023 },
+  { id: "fresh-only", value: 100, suffix: "%", caption: "of local tomatoes are sold fresh, while processors import paste.", source: JANA_2025 },
 ];
 
-/**
- * Where fruit and vegetables are lost along the supply chain: % of what enters each stage.
- * FAO's regional estimate for North Africa, West and Central Asia (the region that includes Qatar).
- * FAO's stages differ slightly from farm → wholesale → retail → restaurants → households:
- * distribution covers wholesale and retail; consumption covers restaurants, hotels and homes.
- */
-export const lossByStage = {
-  source: FAO_2011,
-  stages: [
-    { stage: "On the farm", fao: "Agricultural production", pct: 17 },
-    { stage: "After harvest", fao: "Postharvest handling and storage", pct: 10 },
-    { stage: "Processing & packing", fao: "Processing and packaging", pct: 20 },
-    { stage: "Wholesale & retail", fao: "Distribution", pct: 15 },
-    { stage: "Restaurants, hotels & homes", fao: "Consumption", pct: 12 },
+/** Crop loss in tonnes, tomatoes + cucumbers + zucchini (SDG 12.3.1). */
+export const lossTrend = {
+  source: SDG_1231,
+  years: [
+    { year: 2016, t: 2193 },
+    { year: 2017, t: 1765 },
+    { year: 2018, t: 3013 },
+    { year: 2019, t: 2972 },
+    { year: 2020, t: 3209 },
+    { year: 2021, t: 2963 },
   ],
+};
+
+/** Baselines for the "what if" estimate. */
+export const RESCUE_BASE = {
+  /** 2021 crop loss, three crops (SDG 12.3.1) */
+  tonnes: 2963,
+  tonnesSource: SDG_1231,
+  /** yearly loss value, four crops, QAR (MoM 2023: 16,622 thousand QAR) */
+  qar: 16_622_000,
+  qarSource: MOM_2023,
+};
+
+/** Cosmetic rejection: what the grade looks at, and what it ignores (Mahaseel specs). */
+export const gradeCriteria = {
+  source: MAHASEEL_SPECS,
+  checked: ["Diameter", "Length", "Weight", "Straightness", "Shine", "Colour"],
+  ignored: ["Sugar", "Acidity", "Dry matter"],
+};
+
+/** Top reason tomato farmers give for not sorting: no price difference (33% of answers). */
+export const noPriceDiff: Stat = {
+  id: "no-price",
+  value: 33,
+  suffix: "%",
+  caption: "of tomato farmers' answers: sorting earns no better price.",
+  source: MOM_2023,
+};
+
+/** Sellable produce rejected on looks alone: not in the sources file. */
+export const cosmeticRejected: Stat = {
+  id: "cosmetic-t",
+  value: null,
+  caption: "tonnes of safe produce rejected on looks alone each year",
+  source: null,
 };

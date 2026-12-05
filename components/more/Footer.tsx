@@ -31,7 +31,7 @@ export function Footer() {
               <Mark />
               Farmore
             </p>
-            <p className="mt-3 text-on-ink-muted">Grow what Qatar needs.</p>
+            <p className="mt-3 text-on-ink-muted">Grow the same, earn more.</p>
           </div>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap gap-x-8 gap-y-3">

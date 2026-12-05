@@ -35,12 +35,7 @@ export function useWalkthrough(dispatch: Dispatch<DemoReducerAction>, pausedRef:
       timers.current.push(setTimeout(() => dispatch({ type: "setStep", index: i }), LEAD_MS + step.atMs));
       timers.current.push(
         setTimeout(
-          () => {
-            dispatch(step.action);
-            if (step.action.type === "streamReadings" && pausedRef.current) {
-              dispatch({ type: "setSensorT", t: step.action.untilT });
-            }
-          },
+          () => dispatch(step.action),
           LEAD_MS + step.atMs + (pausedRef.current ? 150 : ACTION_LAG_MS),
         ),
       );

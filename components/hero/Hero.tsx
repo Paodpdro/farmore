@@ -313,7 +313,7 @@ export function Hero() {
           <div className="relative mx-auto flex h-full w-full max-w-[1200px] flex-col px-5 pb-4 pt-6 md:px-8 lg:justify-center lg:pb-16 lg:pt-0">
             <div ref={copyBoxRef} className="pointer-events-auto max-w-[34rem]">
               <Eyebrow>Farmore · Qatar</Eyebrow>
-              <Heading as="h1" size="xl" text="Grow what Qatar needs." emphasis="needs." className="mt-4 lg:mt-5" />
+              <Heading as="h1" size="xl" text="Grow the same, earn more." emphasis="earn more." className="mt-4 lg:mt-5" />
               <Lede className="mt-4 text-lg lg:mt-5 lg:text-xl">Sensors predict each harvest, so surplus reaches kitchens running short.</Lede>
               <div className="mt-6 flex flex-wrap items-center gap-3 lg:mt-8">
                 <Button variant="primary" size="lg" href="#demo">

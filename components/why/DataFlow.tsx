@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ChartLine, Cloud, Radio, RadioTower, Smartphone, Store, type LucideIcon } from "lucide-react";
+import { ClipboardList, Handshake, Layers, Package, ScanLine, type LucideIcon } from "lucide-react";
 
 const STEPS: { name: string; Icon: LucideIcon; line: string }[] = [
-  { name: "Field sensor", Icon: Radio, line: "Reads the soil and the air in the field, around the clock." },
-  { name: "Gateway / network", Icon: RadioTower, line: "Carries the readings from the field to the internet. [confirm: Wi-Fi / LoRa / 4G]" },
-  { name: "Cloud", Icon: Cloud, line: "Stores each farm's readings, kept separate per farm." },
-  { name: "Yield model", Icon: ChartLine, line: "Predicts how much each field will produce, and when." },
-  { name: "Farmer app", Icon: Smartphone, line: "Shows the farmer the crop, the harvest and any extra produce." },
-  { name: "Marketplace", Icon: Store, line: "Offers the extra to kitchens and food banks nearby." },
+  { name: "Crop in module", Icon: Package, line: "A batch of surplus goes into the Farmore module." },
+  { name: "Sensors + camera measure", Icon: ScanLine, line: "Sensors read weight, firmness and Brix. The camera captures size and condition." },
+  { name: "CNN + data assign a grade", Icon: Layers, line: "The image model and the readings give each part of the batch its grade." },
+  { name: "Listing created", Icon: ClipboardList, line: "The quality profile becomes a listing a buyer can trust." },
+  { name: "Matched to buyer", Icon: Handshake, line: "The network finds the hotel kitchen, caterer, F&B outlet or processor that needs that grade." },
 ];
 
 const FLOW_STYLE = `
@@ -20,7 +19,7 @@ const FLOW_STYLE = `
 @media (prefers-reduced-motion: reduce) { .flow-dot-x, .flow-dot-y { animation: none; opacity: 0; } }
 `;
 
-/** Field to marketplace, left to right (top to bottom on phones). A dot carries the data along; hover a step for detail. */
+/** Batch to buyer, left to right (top to bottom on phones). A dot carries the data along; hover a step for detail. */
 export function DataFlow() {
   const [active, setActive] = useState<number | null>(null);
   const step = active === null ? null : STEPS[active];
@@ -30,12 +29,12 @@ export function DataFlow() {
       <style>{FLOW_STYLE}</style>
       <div className="relative">
         {/* the line and the travelling dot */}
-        <div aria-hidden="true" className="absolute left-[27px] top-7 bottom-7 w-px bg-primary/30 md:left-[calc(100%/12)] md:right-[calc(100%/12)] md:top-[27px] md:bottom-auto md:h-px md:w-auto">
+        <div aria-hidden="true" className="absolute left-[27px] top-7 bottom-7 w-px bg-primary/30 md:left-[calc(100%/10)] md:right-[calc(100%/10)] md:top-[27px] md:bottom-auto md:h-px md:w-auto">
           <span className="flow-dot-y absolute -left-[3px] size-[7px] rounded-full bg-primary md:hidden" />
           <span className="flow-dot-x absolute -top-[3px] hidden size-[7px] -translate-x-1/2 rounded-full bg-primary md:block" />
         </div>
 
-        <ol className="relative grid gap-3 md:grid-cols-6 md:gap-2">
+        <ol className="relative grid gap-3 md:grid-cols-5 md:gap-2">
           {STEPS.map((s, i) => {
             const on = active === i;
             return (

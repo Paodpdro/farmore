@@ -19,15 +19,18 @@ export function Section({
   className = "",
   children,
   "aria-labelledby": labelledBy,
+  pad = "py-[72px] md:py-32",
 }: {
   id?: string;
   tone?: keyof typeof sectionTone;
   className?: string;
+  /** vertical padding (and any layout) classes for the outer <section> */
+  pad?: string;
   children?: ReactNode;
   "aria-labelledby"?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={labelledBy} className={`${sectionTone[tone]} py-[72px] md:py-32`}>
+    <section id={id} aria-labelledby={labelledBy} className={`${sectionTone[tone]} ${pad}`}>
       <div className={`mx-auto w-full max-w-[1200px] px-5 md:px-8 ${className}`}>{children}</div>
     </section>
   );

@@ -6,7 +6,7 @@ import { initialState, reducer, type DemoReducerAction, type DemoState } from ".
 type Store = {
   state: DemoState;
   dispatch: Dispatch<DemoReducerAction>;
-  /** Select a farm in the dashboard and scroll to it (used by the hero map). */
+  /** Scroll to the demo (used by the hero map's farm card). */
   showFarmInDemo: (farmId: string) => void;
 };
 
@@ -16,15 +16,14 @@ const DemoStoreContext = createContext<Store | null>(null);
 export function DemoStoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
-  const showFarmInDemo = useCallback((farmId: string) => {
+  const showFarmInDemo = useCallback(() => {
     dispatch({ type: "stop" });
-    dispatch({ type: "selectFarm", farmId });
     const el = document.getElementById("demo");
     if (!el) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     // move focus to the dashboard for keyboard users, without a second scroll
-    window.setTimeout(() => document.getElementById("demo-farm-select")?.focus({ preventScroll: true }), reduce ? 0 : 700);
+    window.setTimeout(() => document.getElementById("demo-tab-today")?.focus({ preventScroll: true }), reduce ? 0 : 700);
   }, []);
 
   const value = useMemo(() => ({ state, dispatch, showFarmInDemo }), [state, showFarmInDemo]);

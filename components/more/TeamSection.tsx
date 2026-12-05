@@ -1,36 +1,37 @@
-import { Section, Eyebrow, Heading, Card, Reveal, RevealGroup, RevealItem } from "@/components/shell";
-
-const slots = [1, 2, 3, 4];
+import { Eyebrow, Heading, Reveal, RevealGroup, RevealItem, Section } from "@/components/shell";
+import { team } from "@/lib/team";
 
 export function TeamSection() {
   return (
     <Section id="team" aria-labelledby="team-heading">
       <Reveal>
         <Eyebrow number="06">Team</Eyebrow>
+        <Heading id="team-heading" className="mt-5 max-w-[18ch]" text="The people behind Farmore." emphasis="Farmore." />
       </Reveal>
-      <Reveal delay={0.05} className="mt-5">
-        <Heading id="team-heading" text="The people behind Farmore." emphasis="people" className="max-w-[18ch]" />
-      </Reveal>
-      <RevealGroup as="ul" className="mt-12 grid list-none gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {slots.map((n) => (
-          <RevealItem as="li" key={n}>
-            <Card as="article" tone="placeholder" className="group h-full p-6 transition-[border-color,background-color] duration-500 hover:border-primary/50 hover:bg-white/60 md:p-6">
-              <div
-                role="img"
-                aria-label="Photo placeholder"
-                className="mb-5 flex size-24 items-center justify-center rounded-full border-2 border-dashed border-ink-muted/50 text-xs transition-colors group-hover:border-primary/60 group-hover:text-primary"
-              >
-                Photo
+      <RevealGroup as="ul" className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {team.map((p) => (
+          <RevealItem as="li" key={p.name}>
+            <article className="group h-full overflow-hidden rounded-lg border border-line bg-white/70 shadow-sm transition-[border-color,box-shadow] duration-500 hover:border-primary/50 hover:shadow-md">
+              <div className="aspect-[4/5] overflow-hidden bg-bg-deep">
+                {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP, no optimiser needed */}
+                <img
+                  src={p.photo}
+                  alt={`Portrait of ${p.name}`}
+                  width={640}
+                  height={800}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                />
               </div>
-              <h3 className="font-display text-xl text-ink-muted">[TEAM MEMBER NAME]</h3>
-              <p className="mt-1 text-lg">[Role]</p>
-              <p className="mt-3 text-lg">[One-line bio]</p>
-              <p className="mt-4 text-sm text-primary opacity-0 transition-opacity group-hover:opacity-100">[LinkedIn or contact link]</p>
-            </Card>
+              <div className="p-5">
+                <h3 className="font-display text-xl leading-snug text-ink">{p.name}</h3>
+                <p className="mt-1 text-lg leading-snug text-ink-muted">{p.role}</p>
+              </div>
+            </article>
           </RevealItem>
         ))}
       </RevealGroup>
-      <p className="mt-8 text-sm text-ink-muted">Placeholders — to be filled by the Farmore team.</p>
     </Section>
   );
 }

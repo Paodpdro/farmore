@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, Chip, ChapterNumber, CountUp, Eyebrow, Heading, Reveal, Section, useMotionPaused } from "@/components/shell";
-import { SAMPLE_LABEL, heroForecast } from "@/lib/mock-data";
-import { MonitorChart } from "./MonitorChart";
+import { SAMPLE_LABEL, demoBatch, sellableKg } from "@/lib/mock-data";
+import { GRADE_FILL } from "@/components/demo/TodayView";
 import { MatchFlow } from "./MatchFlow";
 import { LoopDiagram } from "./LoopDiagram";
 
@@ -20,23 +21,31 @@ const PHASES: Phase[] = [
   {
     n: 1,
     id: "roadmap-monitor",
-    title: "Monitor",
+    title: "Measure",
     chip: (
       <Chip tone="healthy" dot>
-        Live in demo
+        In the demo
       </Chip>
     ),
-    sentence: "Track yield and crop condition all season, and see it against demand.",
+    sentence: "The Farmore module measures each batch: its sensors read weight, firmness and Brix, and its camera checks size and condition. Then it sorts the batch into grades.",
+    values: [
+      { who: "Farmers", what: "proof of quality for every batch." },
+      { who: "Buyers", what: "know exactly what they are getting." },
+    ],
   },
   {
     n: 2,
     id: "roadmap-match",
     title: "Match",
-    chip: <Chip tone="info">Next</Chip>,
-    sentence: "The farm station grades surplus, and the platform sends it to kitchens that need it.",
+    chip: (
+      <Chip tone="healthy" dot>
+        In the demo
+      </Chip>
+    ),
+    sentence: "The Network sends each grade to the buyer who needs it: hotel kitchens, caterers, F&B outlets and processors.",
     values: [
-      { who: "Farmers", what: "earn from surplus." },
-      { who: "F&B", what: "local produce, no search." },
+      { who: "Farmers", what: "earn more from what they already grow." },
+      { who: "F&B", what: "the right grade at the right price." },
     ],
   },
   {
@@ -69,32 +78,30 @@ function Visual({ n }: { n: Phase["n"] }) {
     return (
       <div className="rounded-lg border border-primary/25 bg-white/80 p-5 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-lg font-medium text-ink">Predicted yield vs. demand</p>
+          <p className="text-lg font-medium text-ink">
+            Batch {demoBatch.id}, graded
+          </p>
           <Chip tone="neutral" dot className="border border-line">
             {SAMPLE_LABEL}
           </Chip>
         </div>
-        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-muted" aria-hidden="true">
-          <li className="flex items-center gap-2">
-            <span className="h-0.5 w-5 bg-flow" />
-            Predicted
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="w-5 border-t-2 border-dashed border-ink" />
-            Demand (orders)
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="size-3 rounded-sm bg-surplus/50" />
-            Surplus
-          </li>
-        </ul>
-        <div className="mt-2">
-          <MonitorChart />
+        <div className="mt-4 flex h-5 overflow-hidden rounded-sm" role="img" aria-label={demoBatch.grades.map((g) => `${g.name} ${g.kg} kg`).join(", ")}>
+          {demoBatch.grades.map((g) => (
+            <div key={g.id} className={GRADE_FILL[g.id]} style={{ width: `${(g.kg / demoBatch.kg) * 100}%` }} />
+          ))}
         </div>
+        <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-base text-ink-muted">
+          {demoBatch.grades.map((g) => (
+            <li key={g.id} className="flex items-center gap-2">
+              <span aria-hidden="true" className={`size-3 shrink-0 rounded-sm ${GRADE_FILL[g.id]}`} />
+              {g.name} · {g.kg} kg
+            </li>
+          ))}
+        </ul>
         <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-          <Kpi label="Predicted yield" value={heroForecast.predictedKg} unit="kg" />
-          <Kpi label="Harvest window" value={heroForecast.harvestInDays} unit="days" />
-          <Kpi label="Expected surplus" value={heroForecast.surplusKg} unit="kg" />
+          <Kpi label="Measured" value={demoBatch.kg} unit="kg" />
+          <Kpi label="Sellable" value={sellableKg} unit="kg" />
+          <Kpi label="Grades" value={3} unit="" />
         </div>
       </div>
     );
@@ -147,7 +154,7 @@ export function RoadmapSection() {
     <Section id="roadmap" tone="tint" aria-labelledby="roadmap-heading">
       <Reveal>
         <Eyebrow number="05">Roadmap</Eyebrow>
-        <Heading id="roadmap-heading" className="mt-5 max-w-[18ch]" text="From data to a closed loop." emphasis="closed loop." />
+        <Heading id="roadmap-heading" className="mt-5 max-w-[18ch]" text="From measured batch to closed loop." emphasis="closed loop." />
       </Reveal>
 
       {/* step-through control: sticks under the nav while the rows scroll past */}
@@ -160,7 +167,7 @@ export function RoadmapSection() {
             aria-label="Previous phase"
             className="inline-flex size-10 items-center justify-center rounded-full text-ink hover:bg-white disabled:opacity-30"
           >
-            <span aria-hidden="true">◀</span>
+            <ChevronLeft size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>
           {PHASES.map((p, i) => (
             <button
@@ -184,7 +191,7 @@ export function RoadmapSection() {
             aria-label="Next phase"
             className="inline-flex size-10 items-center justify-center rounded-full text-ink hover:bg-white disabled:opacity-30"
           >
-            <span aria-hidden="true">▶</span>
+            <ChevronRight size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
       </nav>
@@ -226,7 +233,7 @@ export function RoadmapSection() {
                   ) : null}
                   {p.n === 1 ? (
                     <Button variant="ghost" href="#demo" className="-ml-4 mt-4">
-                      See it in the demo ↑
+                      See it in the demo
                     </Button>
                   ) : null}
                 </div>

@@ -121,7 +121,7 @@ export default function FarmCard({
       </figure>
 
       <Button className="mt-4 w-full" onClick={() => onShowInDemo(farm.id)}>
-        See this farm in the demo
+        See a batch graded in the demo
       </Button>
     </section>
   );

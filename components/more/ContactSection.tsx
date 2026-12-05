@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Section, Eyebrow, Heading, Button, Reveal } from "@/components/shell";
 
-const roles = ["I'm a farm", "I'm a kitchen", "I'm a food bank"] as const;
+const roles = ["I'm a farm", "I'm an F&B buyer", "I'm a processor"] as const;
 type Role = (typeof roles)[number];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -36,7 +36,7 @@ export function ContactSection() {
           </Reveal>
           <Reveal delay={0.1} className="mt-6">
             <p className="font-display text-2xl text-on-ink">
-              …or join as a <em className="italic font-normal text-accent-soft">kitchen.</em>
+              …or join as a <em className="italic font-normal text-accent-soft">buyer.</em>
             </p>
           </Reveal>
         </div>
