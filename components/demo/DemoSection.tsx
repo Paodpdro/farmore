@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useReducer, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { Button, Chip, Eyebrow, Heading, Lede, Section, useMotionPaused } from "@/components/shell";
 import {
   SAMPLE_DATA_LABEL,
   cropLabel,
   demoScript,
+  farmById,
+  farms,
   heroFarm,
   type DemoTab,
 } from "@/lib/mock-data";
@@ -14,7 +16,7 @@ import { MarketplacePanel } from "./MarketplacePanel";
 import { OverviewPanel } from "./OverviewPanel";
 import { SensorsPanel } from "./SensorsPanel";
 import { Highlight, useWalkthrough } from "./Walkthrough";
-import { initialState, reducer } from "./state";
+import { useDemoStore } from "./store";
 
 const TABS: { id: DemoTab; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -33,9 +35,13 @@ export function DemoSection() {
     pausedRef.current = paused;
   }, [paused]);
 
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const { state, dispatch } = useDemoStore();
   const frameRef = useRef<HTMLDivElement>(null);
   const { play, stop, clear } = useWalkthrough(dispatch, pausedRef);
+  /* Playback can be stopped from outside (e.g. the hero map selects a farm): drop pending steps. */
+  useEffect(() => {
+    if (!state.playing) clear();
+  }, [state.playing, clear]);
   const tabRefs = useRef<Partial<Record<DemoTab, HTMLButtonElement | null>>>({});
 
   /* Live sensor stream: ~600ms per minute of data; frozen when motion is paused. */
@@ -44,7 +50,7 @@ export function DemoSection() {
     if (!streaming) return;
     const id = setInterval(() => dispatch({ type: "tick" }), state.playing ? 150 : 600);
     return () => clearInterval(id);
-  }, [streaming, state.playing]);
+  }, [streaming, state.playing, dispatch]);
 
   /* Accepted -> in transit -> delivered on ~1.5s timers (script drives it while playing). */
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -76,7 +82,7 @@ export function DemoSection() {
         map.delete(key);
       }
     });
-  }, [state.matches, state.playing, paused]);
+  }, [state.matches, state.playing, paused, dispatch]);
   useEffect(() => {
     const map = timers.current;
     return () => {
@@ -91,7 +97,7 @@ export function DemoSection() {
     if (toastId === undefined) return;
     const t = setTimeout(() => dispatch({ type: "dismissToast" }), 5500);
     return () => clearTimeout(t);
-  }, [toastId]);
+  }, [toastId, dispatch]);
 
   const interrupt = () => {
     if (state.playing) stop();
@@ -116,8 +122,9 @@ export function DemoSection() {
   };
 
   const step = state.stepIndex >= 0 ? demoScript[state.stepIndex] : null;
-  const farmSlug = heroFarm.id.replace(/^farm-/, "");
-  const cropName = cropLabel[heroFarm.crop].plural;
+  const farm = farmById(state.farmId);
+  const farmSlug = farm.id.replace(/^farm-/, "");
+  const cropName = cropLabel[farm.crop].plural;
 
   return (
     <Section id="demo" tone="deep" aria-labelledby="demo-heading">
@@ -193,10 +200,25 @@ export function DemoSection() {
         <div className="relative bg-bg">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-white px-4 py-3">
             <div className="min-w-0">
-              <p className="font-display text-xl leading-tight text-ink">{heroFarm.name}</p>
+              <label htmlFor="demo-farm-select" className="sr-only">Farm</label>
+              <div className="relative inline-flex items-center">
+                <select
+                  id="demo-farm-select"
+                  value={state.farmId}
+                  onChange={(e) => dispatch({ type: "selectFarm", farmId: e.target.value })}
+                  className="cursor-pointer appearance-none rounded-sm bg-transparent py-0.5 pr-7 font-display text-xl leading-tight text-ink hover:text-primary-deep"
+                >
+                  {farms.map((f) => (
+                    <option key={f.id} value={f.id}>{f.name}</option>
+                  ))}
+                </select>
+                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" className="pointer-events-none absolute right-1.5 text-ink-muted">
+                  <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+              </div>
               <p className="text-xs text-ink-muted">
-                {heroFarm.area} · <span className="capitalize">{cropName}</span> · Sensor{" "}
-                <span className="font-mono text-ink">{heroFarm.sensorId}</span>
+                {farm.area} · <span className="capitalize">{cropName}</span> · Sensor{" "}
+                <span className="font-mono text-ink">{farm.sensorId}</span>
               </p>
             </div>
             <span id="demo-sensor-status" className="inline-flex" role="status">

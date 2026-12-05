@@ -151,6 +151,10 @@ const cardTone = {
   sage: "border-transparent bg-primary-soft",
   sand: "border-transparent bg-sand",
   placeholder: "border-dashed border-ink-muted/40 bg-transparent text-ink-muted",
+  /** Emphasised card: the one thing in a group that is real / primary. */
+  feature: "border-primary/30 bg-primary-soft",
+  /** Light, outlined card: for ideas and visions, not shipped work. */
+  outline: "border-dashed border-primary/35 bg-transparent",
 } as const;
 
 export function Card({
@@ -252,12 +256,27 @@ export function Chip({
 
 /* ---------- ChapterNumber ---------- */
 
-export function ChapterNumber({ n, className = "" }: { n: number | string; className?: string }) {
+const chapterTone = {
+  default: "text-primary/30",
+  strong: "text-primary",
+  medium: "text-primary/60",
+  faint: "text-primary/25",
+} as const;
+
+export function ChapterNumber({
+  n,
+  tone = "default",
+  className = "",
+}: {
+  n: number | string;
+  tone?: keyof typeof chapterTone;
+  className?: string;
+}) {
   const label = typeof n === "number" ? String(n).padStart(2, "0") : n;
   return (
     <span
       aria-hidden="true"
-      className={`block font-display text-5xl font-light leading-none tabular-nums text-primary/30 md:text-6xl ${className}`}
+      className={`block font-display text-5xl font-light leading-none tabular-nums md:text-6xl ${chapterTone[tone]} ${className}`}
     >
       {label}
     </span>

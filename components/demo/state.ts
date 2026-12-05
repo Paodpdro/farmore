@@ -10,11 +10,13 @@ import {
   establishmentById,
   establishments,
   farmById,
-  heroFarm,
-  heroForecast,
+  farms,
+  farmSensorStatus,
+  forecastByFarm,
+  HERO_FARM_ID,
   heroForecastBefore,
   initialAttention,
-  matches as seedMatches,
+  matchesForFarm,
 } from "@/lib/mock-data";
 
 export type ActivityItem = {
@@ -25,7 +27,17 @@ export type ActivityItem = {
 
 export type Toast = { id: number; text: string; undoMatchId?: string };
 
+/** Per-farm part of the demo, parked while another farm is selected. */
+export type FarmSession = Pick<
+  DemoState,
+  "forecast" | "surplusDetected" | "matches" | "heldMatches" | "heldKg" | "declined" | "rescuedKg" | "attention"
+>;
+
 export type DemoState = {
+  /** farm currently shown in the dashboard */
+  farmId: string;
+  /** sessions of the other farms (never contains farmId) */
+  sessions: Record<string, FarmSession>;
   tab: DemoTab;
   sensorStatus: SensorStatus;
   /** index (minute) of the newest visible sensor reading */
@@ -57,6 +69,7 @@ export type DemoReducerAction =
   | { type: "hold"; matchId: string }
   | { type: "release"; matchId: string }
   | { type: "split"; matchId: string }
+  | { type: "selectFarm"; farmId: string }
   | { type: "start" }
   | { type: "stop" }
   | { type: "setStep"; index: number }
@@ -69,7 +82,8 @@ export type DemoReducerAction =
 
 export const SENSOR_WINDOW = 20;
 export const SENSOR_LAST_T = 59;
-const crop = cropLabel[heroFarm.crop].plural;
+const cropOf = (s: Pick<DemoState, "farmId">) => cropLabel[farmById(s.farmId).crop].plural;
+const sensorOf = (s: Pick<DemoState, "farmId">) => farmById(s.farmId).sensorId;
 
 export const STATUS_ORDER: MatchStatus[] = ["suggested", "accepted", "in_transit", "delivered"];
 
@@ -117,7 +131,7 @@ export function surplusBreakdown(s: DemoState) {
   return { total, committed, held: s.heldKg, open };
 }
 
-function surplusAttention(kg: number): AttentionItem {
+function surplusAttention(kg: number, crop: string): AttentionItem {
   return {
     id: "att-surplus",
     tone: "surplus",
@@ -126,7 +140,7 @@ function surplusAttention(kg: number): AttentionItem {
   };
 }
 
-function shortageAttention(ms: Match[]): AttentionItem {
+function shortageAttention(ms: Match[], crop: string): AttentionItem {
   const names = ms.map((m) => establishmentById(m.establishmentId).name);
   return {
     id: "att-shortage",
@@ -162,10 +176,12 @@ const updateMatch = (list: Match[], id: string, fn: (m: Match) => Match) =>
 /* ------------------------------------------------------------------ */
 
 const base: DemoState = {
+  farmId: HERO_FARM_ID,
+  sessions: {},
   tab: "overview",
   sensorStatus: "online",
   sensorT: SENSOR_LAST_T,
-  forecast: heroForecast,
+  forecast: forecastByFarm(HERO_FARM_ID),
   surplusDetected: false,
   matches: [],
   heldMatches: [],
@@ -181,23 +197,62 @@ const base: DemoState = {
 };
 
 function withForecast(s: DemoState): DemoState {
-  const ms = seedMatches.map((m) => ({ ...m }));
+  const forecast = forecastByFarm(s.farmId);
+  const crop = cropOf(s);
+  const ms = matchesForFarm(s.farmId).map((m) => ({ ...m }));
+  let attention = s.attention;
+  if (ms.length) attention = addAttention(attention, shortageAttention(ms, crop));
+  if (forecast.surplusKg > 0) attention = addAttention(attention, surplusAttention(forecast.surplusKg, crop));
   return {
     ...s,
-    forecast: heroForecast,
-    sensorStatus: "online",
-    surplusDetected: true,
+    forecast,
+    sensorStatus: farmSensorStatus(s.farmId),
+    surplusDetected: forecast.surplusKg > 0,
     matches: ms,
-    attention: addAttention(addAttention(s.attention, shortageAttention(ms)), surplusAttention(heroForecast.surplusKg)),
+    rescuedKg: ms.filter((m) => m.status === "delivered").reduce((sum, m) => sum + m.kg, 0),
+    attention,
   };
 }
+
+const sessionOf = (s: DemoState): FarmSession => ({
+  forecast: s.forecast,
+  surplusDetected: s.surplusDetected,
+  matches: s.matches,
+  heldMatches: s.heldMatches,
+  heldKg: s.heldKg,
+  declined: s.declined,
+  rescuedKg: s.rescuedKg,
+  attention: s.attention,
+});
+
+/** A farm's opening state: forecast done, its matches loaded. */
+function freshSession(farmId: string): FarmSession {
+  return sessionOf(withForecast({ ...base, farmId, attention: farmId === HERO_FARM_ID ? initialAttention : [] }));
+}
+
+/** Every farm's matches, including parked farms. */
+export function allMatches(s: DemoState): Match[] {
+  return [...Object.values(s.sessions).flatMap((x) => [...x.matches, ...x.heldMatches]), ...s.matches, ...s.heldMatches];
+}
+
+/** Surplus per farm, for the stats section. */
+export function surplusOf(s: DemoState, farmId: string) {
+  return farmId === s.farmId ? (s.surplusDetected ? s.forecast.surplusKg : 0) : (s.sessions[farmId]?.forecast.surplusKg ?? 0);
+}
+
+/** Committed = accepted, in transit or delivered. */
+export const isCommitted = (m: Match) => m.status !== "suggested";
 
 /**
  * Decision: a first-time visitor lands on the AFTER-forecast state (forecast
  * done, surplus detected, 3 suggested matches) so every tab is meaningful.
- * "Play walkthrough" first rewinds to BEFORE_STATE and then replays the story.
+ * Other farms start from their network history. "Play walkthrough" first
+ * rewinds the hero farm to BEFORE_STATE and then replays the story.
  */
-export const initialState: DemoState = withForecast(base);
+export const initialState: DemoState = {
+  ...withForecast(base),
+  sessions: Object.fromEntries(farms.filter((f) => f.id !== HERO_FARM_ID).map((f) => [f.id, freshSession(f.id)])),
+};
 
 const BEFORE_STATE: DemoState = {
   ...base,
@@ -205,6 +260,23 @@ const BEFORE_STATE: DemoState = {
   sensorT: SENSOR_WINDOW - 1,
   forecast: heroForecastBefore,
 };
+
+/** Park the current farm and load another. */
+function switchFarm(s: DemoState, farmId: string): DemoState {
+  const sessions = { ...s.sessions, [s.farmId]: sessionOf(s) };
+  const next = sessions[farmId] ?? freshSession(farmId);
+  delete sessions[farmId];
+  return {
+    ...s,
+    ...next,
+    farmId,
+    sessions,
+    tab: "overview",
+    sensorStatus: farmSensorStatus(farmId),
+    sensorT: SENSOR_LAST_T,
+    toast: null,
+  };
+}
 
 /* ------------------------------------------------------------------ */
 /* Reducer                                                             */
@@ -214,8 +286,15 @@ export function reducer(s: DemoState, a: DemoReducerAction): DemoState {
   switch (a.type) {
     case "reset":
       return initialState;
-    case "start":
-      return { ...BEFORE_STATE, playing: true, stepIndex: -1 };
+    case "selectFarm": {
+      if (a.farmId === s.farmId || !farms.some((f) => f.id === a.farmId)) return { ...s, tab: "overview" };
+      const next = switchFarm(s, a.farmId);
+      return { ...next, ...note(next, `Switched to ${farmById(a.farmId).name}`, "info") };
+    }
+    case "start": {
+      const parked = s.farmId === HERO_FARM_ID ? s : switchFarm(s, HERO_FARM_ID);
+      return { ...BEFORE_STATE, sessions: parked.sessions, playing: true, stepIndex: -1 };
+    }
     case "stop":
       return { ...s, playing: false, stepIndex: -1 };
     case "setStep":
@@ -228,14 +307,14 @@ export function reducer(s: DemoState, a: DemoReducerAction): DemoState {
       return {
         ...s,
         sensorStatus: a.status,
-        ...(a.status === "syncing" ? note(s, `Sensor ${heroFarm.sensorId} is syncing`, "info") : {}),
+        ...(a.status === "syncing" ? note(s, `Sensor ${sensorOf(s)} is syncing`, "info") : {}),
       };
     case "streamReadings":
       return {
         ...s,
         sensorStatus: "online",
         sensorT: Math.max(s.sensorT, SENSOR_WINDOW - 1),
-        ...note(s, `Sensor ${heroFarm.sensorId} streaming live readings`, "healthy"),
+        ...note(s, `Sensor ${sensorOf(s)} streaming live readings`, "healthy"),
       };
     case "setSensorT":
       return { ...s, sensorT: Math.min(SENSOR_LAST_T, Math.max(SENSOR_WINDOW - 1, a.t)) };
@@ -255,18 +334,23 @@ export function reducer(s: DemoState, a: DemoReducerAction): DemoState {
       return {
         ...s,
         surplusDetected: true,
-        attention: addAttention(s.attention, surplusAttention(a.kg)),
-        ...note(s, `Surplus detected: ${a.kg} kg of ${crop}`, "surplus"),
+        attention: addAttention(s.attention, surplusAttention(a.kg, cropOf(s))),
+        ...note(s, `Surplus detected: ${a.kg} kg of ${cropOf(s)}`, "surplus"),
       };
     case "runForecast": {
       const next = withForecast(s);
       return {
         ...next,
-        ...note(next, `Forecast re-run: ${heroForecast.surplusKg} kg surplus, 3 matches suggested`, "info", "Forecast complete. 3 matches suggested."),
+        ...note(
+          next,
+          `Forecast re-run: ${next.forecast.surplusKg} kg surplus, ${next.matches.length} matches suggested`,
+          "info",
+          `Forecast complete. ${next.matches.length} matches suggested.`,
+        ),
       };
     }
     case "suggestMatches": {
-      const add = seedMatches
+      const add = matchesForFarm(s.farmId)
         .filter((m) => a.matchIds.includes(m.id) && ![...s.matches, ...s.heldMatches].some((x) => x.id === m.id))
         .map((m) => ({ ...m, status: "suggested" as const }));
       if (add.length === 0) return s;
@@ -274,7 +358,7 @@ export function reducer(s: DemoState, a: DemoReducerAction): DemoState {
       return {
         ...s,
         matches: all,
-        attention: addAttention(s.attention, shortageAttention(all)),
+        attention: addAttention(s.attention, shortageAttention(all, cropOf(s))),
         ...note(s, `${add.length} matches suggested`, "shortage"),
       };
     }

@@ -13,6 +13,7 @@ const tags = {
   span: motion.span,
   p: motion.p,
   ul: motion.ul,
+  ol: motion.ol,
   figure: motion.figure,
 } as const;
 export type RevealTag = keyof typeof tags;

@@ -1,1 +1,1 @@
-export { WhySection } from "./WhySection";
+export { WhatSection } from "./WhatSection";

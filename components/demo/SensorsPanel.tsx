@@ -2,16 +2,16 @@
 
 import { Chip } from "@/components/shell";
 import { colors } from "@/lib/tokens";
-import { cropLabel, heroFarm, heroSensorSeries, sensorRanges, type SensorReading } from "@/lib/mock-data";
+import { cropLabel, farmById, sensorRanges, sensorSeriesFor, type SensorReading } from "@/lib/mock-data";
 import { SENSOR_WINDOW, type DemoState } from "./state";
 
 const METRICS = ["soilMoisture", "soilTempC", "humidity", "ec"] as const;
 type Metric = (typeof METRICS)[number];
 
 /** Fixed y-domain per metric so the line moves rather than the axis. */
-const DOMAIN = Object.fromEntries(
+const domainFor = (series: SensorReading[]) => Object.fromEntries(
   METRICS.map((k) => {
-    const vals = heroSensorSeries.map((r) => r[k]);
+    const vals = series.map((r) => r[k]);
     const lo = Math.min(sensorRanges[k].min, ...vals);
     const hi = Math.max(sensorRanges[k].max, ...vals);
     const pad = (hi - lo) * 0.1;
@@ -22,8 +22,8 @@ const DOMAIN = Object.fromEntries(
 const W = 200;
 const H = 56;
 
-function Spark({ metric, pts, out }: { metric: Metric; pts: SensorReading[]; out: boolean }) {
-  const [lo, hi] = DOMAIN[metric];
+function Spark({ metric, pts, out, domain }: { metric: Metric; pts: SensorReading[]; out: boolean; domain: Record<Metric, readonly [number, number]> }) {
+  const [lo, hi] = domain[metric];
   const y = (v: number) => H - ((v - lo) / (hi - lo)) * H;
   const r = sensorRanges[metric];
   const d = pts
@@ -39,7 +39,10 @@ function Spark({ metric, pts, out }: { metric: Metric; pts: SensorReading[]; out
 
 export function SensorsPanel({ state, motionPaused }: { state: DemoState; motionPaused: boolean }) {
   const t = state.sensorT;
-  const pts = heroSensorSeries.slice(Math.max(0, t - SENSOR_WINDOW + 1), t + 1);
+  const farm = farmById(state.farmId);
+  const series = sensorSeriesFor(state.farmId);
+  const domain = domainFor(series);
+  const pts = series.slice(Math.max(0, t - SENSOR_WINDOW + 1), t + 1);
   const now = pts[pts.length - 1];
   const offline = state.sensorStatus === "offline";
 
@@ -47,7 +50,7 @@ export function SensorsPanel({ state, motionPaused }: { state: DemoState; motion
     <div id="demo-sensors-panel" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-ink-muted">
-          Sensor <span className="font-mono text-ink">{heroFarm.sensorId}</span> · minute{" "}
+          Sensor <span className="font-mono text-ink">{farm.sensorId}</span> · minute{" "}
           <span className="font-mono text-ink tabular-nums">{t}</span> of the last hour
         </p>
         <Chip tone={offline ? "shortage" : motionPaused ? "neutral" : "healthy"} dot>
@@ -69,7 +72,7 @@ export function SensorsPanel({ state, motionPaused }: { state: DemoState; motion
                 <span className="ml-1 text-sm text-ink-muted">{r.unit}</span>
               </p>
               <div className="my-2">
-                <Spark metric={k} pts={pts} out={out} />
+                <Spark metric={k} pts={pts} out={out} domain={domain} />
               </div>
               <p className={`text-xs ${out ? "font-medium text-alert" : "text-primary-deep"}`}>
                 {out ? (low ? "Below range" : "Above range") : "In range"}
@@ -82,7 +85,7 @@ export function SensorsPanel({ state, motionPaused }: { state: DemoState; motion
         })}
       </div>
       <p className="text-xs text-ink-muted">
-        Green band = healthy range for {cropLabel[heroFarm.crop].plural}. Simulated readings.
+        Green band = healthy range for {cropLabel[farm.crop].plural}. Simulated readings.
       </p>
     </div>
   );

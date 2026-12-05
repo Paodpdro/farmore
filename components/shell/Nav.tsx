@@ -6,9 +6,10 @@ import { PauseMotionToggle } from "./PauseMotionToggle";
 
 const links = [
   { href: "#demo", label: "Demo" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#model", label: "Model" },
-  { href: "#faq", label: "FAQ" },
+  { href: "#numbers", label: "By the numbers" },
+  { href: "#what", label: "What Farmore does" },
+  { href: "#roadmap", label: "Roadmap" },
+  { href: "#team", label: "Team" },
 ] as const;
 
 function subscribeScroll(cb: () => void) {
@@ -50,7 +51,7 @@ export function Nav() {
     const onPointer = (e: PointerEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) close(false);
     };
-    const mq = window.matchMedia("(min-width: 768px)");
+    const mq = window.matchMedia("(min-width: 1024px)");
     const onMq = () => {
       if (mq.matches) close(false);
     };
@@ -77,7 +78,7 @@ export function Nav() {
           <span className="font-display text-xl font-medium tracking-tight text-ink">Farmore</span>
         </a>
 
-        <ul className="hidden items-center gap-8 md:flex">
+        <ul className="hidden items-center gap-7 lg:flex">
           {links.map((l) => (
             <li key={l.href}>
               <a href={l.href} className="rounded-sm text-sm text-ink-muted transition-colors hover:text-ink">
@@ -99,7 +100,7 @@ export function Nav() {
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-white/60 text-ink md:hidden"
+            className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-white/60 text-ink lg:hidden"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
               {open ? <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /> : <path d="M2.5 5h11M2.5 11h11" />}
@@ -112,7 +113,7 @@ export function Nav() {
         <ul
           id="mobile-menu"
           ref={menuRef}
-          className="mx-auto flex w-full max-w-[1200px] flex-col px-5 pb-4 md:hidden"
+          className="mx-auto flex w-full max-w-[1200px] flex-col px-5 pb-4 lg:hidden"
         >
           {links.map((l) => (
             <li key={l.href} className="border-t border-line first:border-t-0">

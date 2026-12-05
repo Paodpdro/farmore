@@ -3,14 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { colors, semantic } from "@/lib/tokens";
-import { SURPLUS_START_DAY, cropLabel, heroForecast, heroForecastCurve } from "@/lib/mock-data";
+import { cropLabel, forecastByFarm, forecastCurveFor, surplusStartDayFor } from "@/lib/mock-data";
 import { surplusBreakdown, type DemoState } from "./state";
 
 const H = 290;
 const M = { l: 46, r: 14, t: 34, b: 28 };
-const DAYS = heroForecastCurve.length - 1;
-const Y_MAX = Math.ceil(Math.max(...heroForecastCurve.map((p) => p.highKg)) / 200) * 200;
-const COMMITTED_KG = heroForecastCurve[DAYS].committedKg;
 
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
@@ -27,8 +24,14 @@ function useWidth() {
 
 export function ForecastPanel({ state }: { state: DemoState }) {
   const [ref, w] = useWidth();
-  const f = state.forecast.predictedKg / heroForecast.predictedKg;
-  const pts = heroForecastCurve.map((p) => ({
+  const curve = forecastCurveFor(state.farmId);
+  const DAYS = curve.length - 1;
+  const SURPLUS_START_DAY = surplusStartDayFor(state.farmId);
+  const COMMITTED_KG = curve[DAYS].committedKg;
+  const step = curve[DAYS].highKg > 1200 ? 200 : 100;
+  const Y_MAX = Math.ceil((Math.max(...curve.map((p) => p.highKg)) * 1.05) / step) * step;
+  const f = state.forecast.predictedKg / forecastByFarm(state.farmId).predictedKg;
+  const pts = curve.map((p) => ({
     day: p.day,
     pred: p.predictedKg * f,
     low: p.lowKg * f,

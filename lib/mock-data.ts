@@ -328,3 +328,72 @@ export const establishmentById = (id: string) => establishments.find((e) => e.id
 export const forecastByFarm = (id: string) => forecasts.find((f) => f.farmId === id)!;
 export const heroFarm = farmById(HERO_FARM_ID);
 export const heroForecast = forecastByFarm(HERO_FARM_ID);
+
+/* ------------------------------------------------------------------ */
+/* Per-farm helpers (hero map, demo farm switcher, charts)             */
+/* ------------------------------------------------------------------ */
+
+/** Short on-page label for anything computed from this file. */
+export const SAMPLE_LABEL = "Sample data";
+
+export const cropEmoji: Record<Crop, string> = {
+  tomato: "🍅",
+  cucumber: "🥒",
+  lettuce: "🥬",
+  peppers: "🫑",
+  dates: "🌴",
+};
+
+/** Crops in the order the hero filter chips show them. */
+export const cropOrder: Crop[] = ["tomato", "cucumber", "lettuce", "peppers", "dates"];
+
+/** Sensor link status per farm (simulated). Farms not listed are online. */
+const farmSensorStatusMap: Partial<Record<string, SensorStatus>> = { "farm-rawda-leaf": "syncing" };
+export const farmSensorStatus = (farmId: string): SensorStatus => farmSensorStatusMap[farmId] ?? "online";
+
+/** Sensor readings for any farm (deterministic). */
+export function sensorSeriesFor(farmId: string): SensorReading[] {
+  if (farmId === HERO_FARM_ID) return heroSensorSeries;
+  const i = farms.findIndex((f) => f.id === farmId);
+  return makeSensorSeries(farmById(farmId).sensorId, 60, 11 + i * 3);
+}
+
+/** 21-day cumulative forecast curve for any farm, shaped like the hero farm's. */
+export function forecastCurveFor(farmId: string): ForecastPoint[] {
+  if (farmId === HERO_FARM_ID) return heroForecastCurve;
+  const f = forecastByFarm(farmId);
+  const committedTotal = f.predictedKg - f.surplusKg;
+  const centre = Math.min(f.harvestInDays, 18);
+  const L = (d: number) => 1 / (1 + Math.exp(-(d - centre) / 2.2));
+  return Array.from({ length: 22 }, (_, day) => {
+    const p = (f.predictedKg * L(day)) / L(21);
+    const spread = (1 - f.confidence) * p * (1 - day / 40);
+    const committed = committedTotal / (1 + Math.exp(-(day - (centre - 1)) / 2.6));
+    return {
+      day,
+      predictedKg: Math.round(p),
+      lowKg: Math.round(p - spread),
+      highKg: Math.round(p + spread),
+      committedKg: Math.round(Math.min(committedTotal, committed)),
+    };
+  });
+}
+
+/** First day predicted harvest clearly exceeds existing orders, for any farm. */
+export function surplusStartDayFor(farmId: string): number {
+  const c = forecastCurveFor(farmId);
+  return c.find((d) => d.predictedKg - d.committedKg > Math.max(10, forecastByFarm(farmId).surplusKg * 0.12))?.day ?? 9;
+}
+
+/** The matches a farm starts with in the demo: the hero's suggestions, or that farm's network history. */
+export function matchesForFarm(farmId: string): Match[] {
+  return farmId === HERO_FARM_ID ? matches : networkMatches.filter((m) => m.farmId === farmId);
+}
+
+/** Total kg each crop is short across all sample establishments. */
+export function demandFor(crop: Crop): number {
+  return establishments
+    .flatMap((e) => e.shortages)
+    .filter((s) => s.crop === crop)
+    .reduce((sum, s) => sum + s.kgNeeded, 0);
+}

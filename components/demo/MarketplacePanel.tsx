@@ -2,7 +2,7 @@
 
 import type { Dispatch } from "react";
 import { Button, Chip } from "@/components/shell";
-import { cropLabel, establishmentById, heroFarm, matchStatusLabel, type Match } from "@/lib/mock-data";
+import { cropLabel, establishmentById, farmById, matchStatusLabel, type Match } from "@/lib/mock-data";
 import {
   STATUS_ORDER,
   isDonation,
@@ -54,7 +54,7 @@ export function MarketplacePanel({
       <div className="flex min-h-72 flex-col items-center justify-center gap-3 rounded-md border border-dashed border-line bg-white/50 p-6 text-center">
         <p className="font-display text-2xl text-ink">No surplus yet — waiting on the forecast</p>
         <p className="max-w-[44ch] text-sm text-ink-muted">
-          Once the yield forecast finds more {cropLabel[heroFarm.crop].plural} than existing orders, matching kitchens show up here.
+          Once the yield forecast finds more {cropLabel[farmById(state.farmId).crop].plural} than existing orders, matching kitchens show up here.
         </p>
         <Button size="sm" onClick={() => dispatch({ type: "runForecast" })}>Run forecast now</Button>
       </div>

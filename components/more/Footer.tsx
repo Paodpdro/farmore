@@ -1,8 +1,9 @@
 const links = [
   { href: "#demo", label: "Demo" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#model", label: "Model" },
-  { href: "#faq", label: "FAQ" },
+  { href: "#numbers", label: "By the numbers" },
+  { href: "#what", label: "What Farmore does" },
+  { href: "#roadmap", label: "Roadmap" },
+  { href: "#team", label: "Team" },
   { href: "#contact", label: "Contact" },
 ];
 

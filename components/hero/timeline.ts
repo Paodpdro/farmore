@@ -1,22 +1,27 @@
-/** Story timeline (seconds). One cycle = CYCLE; everything is a pure function of t. */
-export const CYCLE = 17;
-/** Time shown as the static final frame (network view, all arcs green, label visible). */
-export const STATIC_T = 15.6;
-export const FADE_START = 16;
-
-export const CAM_IN: [number, number] = [0.2, 2.8];
-export const CAM_OUT: [number, number] = [9.4, 12.0];
-export const SENSOR_IN: [number, number] = [1.8, 2.5];
-export const PULSE_START = 2.4;
-export const LABEL_IN: [number, number] = [3.0, 3.9];
-export const LABEL_OUT: [number, number] = [10.0, 10.8];
-
-export const HERO_ARC = { start: 5.6, step: 0.4, dur: 2.2 };
-export const NET_ARC = { start: 10.4, step: 0.4, dur: 2.0 };
-/** Establishments turn terracotta this long before their arc starts. */
-export const LIGHT_LEAD = 0.8;
+/**
+ * Scroll story for the hero. `p` is scroll progress through the hero, 0..1.
+ *   0.00  close-up of one farm, sensor pulsing
+ *   0.40  pulled up and back: the surrounding fields
+ *   0.86  the whole of Qatar as a tilted 3D map
+ *   0.86+ map is interactive
+ */
+export const P_FIELDS = 0.4;
+export const P_MAP = 0.86;
+/** Copy fades out over this range. */
+export const COPY_OUT: [number, number] = [0.05, 0.2];
+/** Pins pop in one by one from here, POP_STEP apart. */
+export const PIN_START = 0.56;
+export const PIN_STEP = 0.04;
+export const PIN_DUR = 0.07;
+/** Shortage markers (kitchens) fade in over this range. */
+export const EST_IN: [number, number] = [0.78, 0.86];
+/** Map controls appear from here (with hysteresis below). */
+export const MAP_READY = 0.84;
 
 export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const seg = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
 export const ease = (x: number) => x * x * (3 - 2 * x);
 export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+/** Interpolate distances geometrically so the zoom feels even. */
+export const expLerp = (a: number, b: number, k: number) => Math.exp(lerp(Math.log(a), Math.log(b), k));
+export const damp = (cur: number, target: number, rate: number, dt: number) => lerp(cur, target, 1 - Math.exp(-rate * dt));
